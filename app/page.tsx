@@ -1,4 +1,5 @@
 import Image from "next/image";
+import ProjectCarousel, { type Project } from "./project-carousel";
 import SmoothScrollLink from "./smooth-scroll-link";
 import {
   LuArrowDown,
@@ -36,7 +37,7 @@ const services: { title: string; description: string; icon: IconType }[] = [
   },
 ];
 
-const projects = [
+const projects: Project[] = [
   {
     number: "01",
     name: "Bolu Ketan Hitam",
@@ -55,6 +56,15 @@ const projects = [
     imageAlt: "Tampilan website Indo Rihlah Utama",
     website: "https://indorihlah.com/",
   },
+  {
+    number: "03",
+    name: "SAS Tur",
+    type: "Travel Umrah · Website",
+    description: "Website biro perjalanan Umrah terpercaya dengan katalog paket perjalanan, informasi profil perusahaan, dan layanan konsultasi langsung.",
+    image: "/project-sastur.png",
+    imageAlt: "Tampilan website SAS Tur Travel Umrah",
+    website: "https://sastur.id/",
+  },
 ];
 
 const process = [
@@ -69,36 +79,6 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
       <span className="h-2 w-2 bg-black" />
       {children}
     </p>
-  );
-}
-
-function ProjectCard({ project }: { project: (typeof projects)[number] }) {
-  return (
-    <article className="group border-2 border-black bg-white p-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition duration-200 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-      <a
-        href={project.website}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`Kunjungi website ${project.name} di tab baru`}
-        className="relative block aspect-[2/1] overflow-hidden border-2 border-black bg-white"
-      >
-        <Image
-          src={project.image}
-          alt={project.imageAlt}
-          fill
-          sizes="(max-width: 768px) 100vw, 50vw"
-          className="object-contain"
-        />
-      </a>
-      <div className="flex flex-col gap-3 px-2 pb-2 pt-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="mb-2 font-mono text-[10px] font-bold uppercase text-zinc-500">{project.type}</p>
-          <h3 className="text-2xl font-black">{project.name}</h3>
-          <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600">{project.description}</p>
-        </div>
-        <span className="font-mono text-xs font-bold">({project.number})</span>
-      </div>
-    </article>
   );
 }
 
@@ -198,9 +178,7 @@ export default function Home() {
           </div>
           <p className="max-w-sm text-sm leading-6 text-zinc-600">Kami pernah mendampingi UMKM, biro perjalanan Haji dan Umrah, hingga pondok pesantren dalam kebutuhan visual dan digital.</p>
         </div>
-        <div className="grid gap-7 md:grid-cols-2">
-          {projects.map((project) => <ProjectCard key={project.number} project={project} />)}
-        </div>
+        <ProjectCarousel projects={projects} />
       </section>
 
       <section id="services" className="border-y-2 border-black bg-[#f2f2ef]">
