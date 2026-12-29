@@ -262,7 +262,7 @@ function ProjectTrack({ projects, onOpen }: ProjectTrackProps) {
               fill
               sizes="(max-width: 768px) 85vw, 480px"
               draggable={false}
-              className="pointer-events-none object-contain"
+              className="pointer-events-none object-cover"
             />
           </a>
           <div className="flex flex-col gap-3 px-2 pb-2 pt-5 sm:flex-row sm:items-end sm:justify-between">

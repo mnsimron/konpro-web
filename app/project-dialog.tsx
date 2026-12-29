@@ -55,7 +55,7 @@ export default function ProjectDialog({ project, onClose }: ProjectDialogProps) 
               alt={project.imageAlt}
               fill
               sizes="(max-width: 800px) calc(100vw - 5rem), 712px"
-              className="object-contain"
+              className="object-cover"
             />
           </div>
           <h3 id="project-dialog-title" className="mt-6 text-3xl font-black sm:text-4xl">{project.name}</h3>

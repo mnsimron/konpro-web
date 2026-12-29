@@ -25,7 +25,6 @@ Installed versions:
 | `react-icons` | 5.7.0 | Icons, Lucide set only (`react-icons/lu`) |
 | `pixi.js` | 8.24.0 (pinned) | WebGL canvases in the hero and `#services`; imported only by `use-pixi-stage.ts`, `pills-canvas.tsx` and `service-stage-canvas.tsx`, which load lazily in the browser |
 | `eslint`, `eslint-config-next` | 9.39.5, 16.5.3 | Core Web Vitals + TypeScript rules |
-| `flowbite`, `flowbite-react` | 4.0.2, 0.12.17 | **Installed but not imported anywhere** |
 
 - `next.config.ts` enables `cacheComponents`, `partialPrefetching` and `experimental.agentFeedback`.
 - There is no CMS, database, API route, environment variable, analytics, test suite or CI config.
@@ -83,7 +82,7 @@ tsconfig.json             Strict TypeScript; the @/* alias maps to the repo root
 
 The only page is `/`. Page order: header, hero, services strip, `#work`, `#services`, `#studio`, process, need builder, `#contact`, footer. Navigation depends on those four IDs, so do not rename them without updating every link.
 
-Assets in use: `icon-long.jpg` (logo), `icon-tab-shape-rounded.png` (tab icon), and the three project screenshots. Other files in `public/` are currently unreferenced.
+Assets in use: `icon-long.jpg` (logo), `icon-tab-shape-rounded.png` (tab icon), and the three project screenshots (`project-*.webp`). Other files in `public/` are currently unreferenced.
 
 ## Content and data
 
@@ -97,15 +96,15 @@ Projects are the `projects` array in `app/page.tsx`, typed by `Project` in `app/
 | `name` | Client or brand name | `"SAS Tur"` |
 | `type` | `Sector · Deliverable`, separated by a middle dot | `"Travel Umrah · Website"` |
 | `description` | One Indonesian sentence | |
-| `image` | Root-relative path to a file in `public/` | `"/project-sastur.png"` |
+| `image` | Root-relative path to a file in `public/` | `"/project-sastur.webp"` |
 | `imageAlt` | Indonesian, `Tampilan website <name>` | |
 | `website` | Full `https://` URL; opens in a new tab | `"https://sastur.id/"` |
 
 Steps:
 
-1. Capture the site at about 1900×950. Cards use a 2:1 frame with `object-contain`, so other ratios leave empty bands.
-2. Compress it before committing. Existing files are 0.8–3 MB PNGs; do not add more that size. Aim for under 300 KB.
-3. Save it as `public/project-<slug>.<ext>`, the most recent naming pattern.
+1. Capture the site at about 1900×950, then crop it to exactly 2:1. Cards and the detail dialog use a 2:1 frame with `object-cover`, so other ratios lose their edges.
+2. Convert it to WebP, under 300 KB. The existing files use `sharp` (already installed through Next.js) with `{ quality: 88, preset: "photo", smartSubsample: true, effort: 6 }`, which keeps small text sharp and gradients smooth. Do not commit the PNG.
+3. Save it as `public/project-<slug>.webp`.
 4. Append the entry to `projects` and confirm that the website URL loads.
 5. Check the carousel on mobile and desktop widths.
 
@@ -169,9 +168,9 @@ Apply these to new or changed work:
 
 Do not copy these patterns, and do not fix them as a side effect of other work. Remove each entry once it is resolved.
 
-- `npm audit` still reports advisories in transitive dependencies: `deepmerge-ts` (through the unused `flowbite-react`) and lint tooling such as `cross-spawn`.
+- `npm audit` still reports advisories in lint tooling, such as `cross-spawn`.
 - No `favicon.ico` (the tab icon is set through metadata).
-- `flowbite` packages, starter SVGs and several icon files are unused.
+- Starter SVGs and several icon files in `public/` are unused.
 - `README.md` is still the create-next-app template.
 
 ## Rules for AI agents
