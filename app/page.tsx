@@ -1,16 +1,20 @@
 import Image from "next/image";
+import FaqSection from "./faq-section";
 import MobileMenu from "./mobile-menu";
 import NeedBuilder from "./need-builder";
 import PillsBackground from "./pills-background";
 import { contactPills } from "./pills-layout";
 import ProjectCarousel, { type Project } from "./project-carousel";
+import Reveal from "./reveal";
+import ScrollProgress from "./scroll-progress";
+import SectorSolutions from "./sector-solutions";
 import { services } from "./services";
 import ServicesShowcase from "./services-showcase";
+import ServicesStrip from "./services-strip";
 import { siteDescription, siteName, siteUrl } from "./site";
 import SmoothScrollLink from "./smooth-scroll-link";
 import StaticPills from "./static-pills";
 import { buildWhatsappUrl } from "./whatsapp";
-import { Fragment } from "react";
 import {
   LuArrowDown,
   LuArrowUpRight,
@@ -97,6 +101,7 @@ export default function Home() {
         }}
       />
       <header className="fixed inset-x-0 top-0 z-50 w-full border-b-2 border-black bg-white">
+        <ScrollProgress />
         <div className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 sm:px-8 lg:px-10">
           <a href="#" aria-label="Beranda Kontrakan Production" className="inline-flex shrink-0 items-center">
             <Image
@@ -178,25 +183,16 @@ export default function Home() {
       </section>
       </div>
 
-      <div className="border-y-2 border-black bg-[#f2f2ef]">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 font-mono text-xs font-bold uppercase sm:gap-x-12 sm:px-8 lg:px-10">
-          {services.map(({ stripLabel }, index) => (
-            <Fragment key={stripLabel}>
-              {index > 0 && <LuAsterisk className="h-4 w-4" aria-hidden="true" />}
-              <span>{stripLabel}</span>
-            </Fragment>
-          ))}
-        </div>
-      </div>
+      <ServicesStrip />
 
       <section id="work" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
-        <div className="mb-10 flex flex-col justify-between gap-5 sm:mb-12 sm:flex-row sm:items-end">
+        <Reveal className="mb-10 flex flex-col justify-between gap-5 sm:mb-12 sm:flex-row sm:items-end">
           <div>
             <SectionLabel>Mitra dari beragam bidang</SectionLabel>
             <h2 className="text-4xl font-black sm:text-5xl">Ragam kolaborasi<span className="text-zinc-400">.</span></h2>
           </div>
           <p className="max-w-sm text-sm leading-6 text-zinc-600">Kami pernah mendampingi UMKM, biro perjalanan Haji dan Umrah, hingga pondok pesantren dalam kebutuhan visual dan digital.</p>
-        </div>
+        </Reveal>
         <ProjectCarousel projects={projects} />
       </section>
 
@@ -206,80 +202,112 @@ export default function Home() {
             <SectionLabel>Keahlian tim kami</SectionLabel>
             <h2 className="text-4xl font-black leading-tight sm:text-5xl">Tim kecil.<br />Banyak cara membantu.</h2>
           </div>
-          <ServicesShowcase />
+          <Reveal>
+            <ServicesShowcase />
+          </Reveal>
         </div>
       </section>
 
-      <section id="studio" className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:px-10">
-        <div>
-          <SectionLabel>Berawal sekitar 2020</SectionLabel>
-          <h2 className="text-4xl font-black leading-tight sm:text-5xl">Dari proyek iseng, tumbuh lewat karya.</h2>
-          <a className="mt-7 inline-flex items-center gap-2 border-b-2 border-black pb-1 text-sm font-bold" href="#contact">
-            Ceritakan rencana Anda <LuArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </a>
-        </div>
-        <div>
-          <p className="text-lg leading-8 text-zinc-700">Kontrakan Production bermula sekitar 2020 sebagai proyek iseng yang kami kerjakan di sela pekerjaan kantor, kuliah, dan kesibukan sebagai desainer grafis. Dari waktu luang, tumbuh ruang untuk berkarya sekaligus mencari penghasilan tambahan.</p>
-          <p className="mt-5 text-lg leading-8 text-zinc-700">Kini, kami bertiga berbagi peran sesuai keahlian: pengembangan website dan analisis SEO, desain grafis, serta pengarahan produksi foto dan video, editing, hingga menerbangkan drone. Kami pernah bekerja bersama UMKM, biro perjalanan Haji dan Umrah, hingga pondok pesantren, dengan kebutuhan dari logo dan identitas merek sampai website.</p>
-          <p className="mt-5 text-lg leading-8 text-zinc-700">Dalam berkarya, kami berusaha menjunjung nilai-nilai Islam seperti amanah, kejujuran, dan saling menghargai. Kami berharap setiap kolaborasi membawa manfaat dan keberkahan bagi semua.</p>
-          <div className="mt-8 grid gap-3 border-t-2 border-black pt-5 sm:grid-cols-2">
-            {services.map(({ studioLabel }) => (
-              <div key={studioLabel} className="flex items-start gap-2 text-sm font-semibold leading-6"><LuCheck className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{studioLabel}</div>
-            ))}
-          </div>
+      <section id="sector-solutions" aria-labelledby="sector-solutions-title" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
+        <Reveal className="mb-10 max-w-2xl sm:mb-12">
+          <SectionLabel>Sesuai bidang Anda</SectionLabel>
+          <h2 id="sector-solutions-title" className="text-4xl font-black leading-tight sm:text-5xl">Solusi untuk sektor Anda<span className="text-zinc-400">.</span></h2>
+          <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Setiap bidang punya kebutuhan yang berbeda. Pilih yang paling dekat dengan Anda sebagai bahan awal untuk berdiskusi.</p>
+        </Reveal>
+        <Reveal>
+          <SectorSolutions />
+        </Reveal>
+      </section>
+
+      <section id="studio" className="border-y-2 border-black bg-[#f2f2ef]">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20 lg:px-10">
+          <Reveal>
+            <SectionLabel>Berawal sekitar 2020</SectionLabel>
+            <h2 className="text-4xl font-black leading-tight sm:text-5xl">Dari proyek iseng, tumbuh lewat karya.</h2>
+            <a className="mt-7 inline-flex items-center gap-2 border-b-2 border-black pb-1 text-sm font-bold" href="#contact">
+              Ceritakan rencana Anda <LuArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </Reveal>
+          <Reveal delay={80}>
+            <p className="text-lg leading-8 text-zinc-700">Kontrakan Production bermula sekitar 2020 sebagai proyek iseng yang kami kerjakan di sela pekerjaan kantor, kuliah, dan kesibukan sebagai desainer grafis. Dari waktu luang, tumbuh ruang untuk berkarya sekaligus mencari penghasilan tambahan.</p>
+            <p className="mt-5 text-lg leading-8 text-zinc-700">Kini, kami bertiga berbagi peran sesuai keahlian: pengembangan website dan analisis SEO, desain grafis, serta pengarahan produksi foto dan video, editing, hingga menerbangkan drone. Kami pernah bekerja bersama UMKM, biro perjalanan Haji dan Umrah, hingga pondok pesantren, dengan kebutuhan dari logo dan identitas merek sampai website.</p>
+            <p className="mt-5 text-lg leading-8 text-zinc-700">Dalam berkarya, kami berusaha menjunjung nilai-nilai Islam seperti amanah, kejujuran, dan saling menghargai. Kami berharap setiap kolaborasi membawa manfaat dan keberkahan bagi semua.</p>
+            <div className="mt-8 grid gap-3 border-t-2 border-black pt-5 sm:grid-cols-2">
+              {services.map(({ studioLabel }) => (
+                <div key={studioLabel} className="flex items-start gap-2 text-sm font-semibold leading-6"><LuCheck className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{studioLabel}</div>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      <section className="border-y-2 border-black bg-[#f2f2ef]">
+      <section>
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
           <div className="mb-10">
             <SectionLabel>Langkah kolaborasi</SectionLabel>
             <h2 className="text-4xl font-black sm:text-5xl">Berkarya dengan amanah<span className="text-zinc-400">.</span></h2>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            {process.map(([number, title, description, tip]) => (
-              <article key={number} className="border-t-2 border-black pt-5">
-                <span className="font-mono text-xs font-bold">{number} / 03</span>
-                <h3 className="mt-5 text-xl font-black">{title}</h3>
-                <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600">{description}</p>
-                <details className="process-details group mt-5 border-2 border-black bg-white transition hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] open:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
-                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
-                    Yang bisa Anda siapkan
-                    <LuPlus className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
-                  </summary>
-                  <p className="border-t-2 border-black p-4 text-sm leading-6 text-zinc-600">{tip}</p>
-                </details>
-              </article>
+            {process.map(([number, title, description, tip], index) => (
+              <Reveal key={number} delay={index * 80}>
+                <article className="border-t-2 border-black pt-5">
+                  <span className="font-mono text-xs font-bold">{number} / 03</span>
+                  <h3 className="mt-5 text-xl font-black">{title}</h3>
+                  <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600">{description}</p>
+                  <details className="process-details group mt-5 border-2 border-black bg-white transition hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] open:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                    <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                      Yang bisa Anda siapkan
+                      <LuPlus className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+                    </summary>
+                    <p className="border-t-2 border-black p-4 text-sm leading-6 text-zinc-600">{tip}</p>
+                  </details>
+                </article>
+              </Reveal>
             ))}
           </div>
         </div>
       </section>
 
-      <section id="need-builder" aria-labelledby="need-builder-title" className="border-b-2 border-black">
+      <section id="need-builder" aria-labelledby="need-builder-title" className="border-y-2 border-black bg-[#f2f2ef]">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
           <div className="mb-10 max-w-2xl sm:mb-12">
             <SectionLabel>Mulai dari kebutuhan</SectionLabel>
             <h2 id="need-builder-title" tabIndex={-1} className="text-4xl outline-none font-black leading-tight sm:text-5xl">Pilih kebutuhan Anda<span className="text-zinc-400">.</span></h2>
             <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Belum yakin harus mulai dari mana? Tidak apa-apa. Pilih yang paling mendekati, lalu kita bicarakan bersama.</p>
           </div>
-          <NeedBuilder />
+          <Reveal>
+            <NeedBuilder />
+          </Reveal>
         </div>
       </section>
 
-      <div className="relative isolate">
+      <section id="faq" aria-labelledby="faq-title" className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16 lg:px-10">
+        <Reveal>
+          <SectionLabel>Sebelum mengobrol</SectionLabel>
+          <h2 id="faq-title" className="text-4xl font-black leading-tight sm:text-5xl">Pertanyaan yang sering ditanyakan<span className="text-zinc-400">.</span></h2>
+          <p className="mt-5 max-w-md text-base leading-7 text-zinc-600">Belum menemukan jawabannya? Tanyakan saja lewat WhatsApp, kami siap mendengarkan.</p>
+        </Reveal>
+        <Reveal delay={80}>
+          <FaqSection />
+        </Reveal>
+      </section>
+
+      <div className="relative isolate border-t-2 border-black bg-[#f2f2ef]">
       <StaticPills layout={contactPills} />
       <section id="contact" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
-        <div className="relative border-2 border-black bg-white p-7 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] sm:p-12 lg:p-16">
-          <LuAsterisk className="absolute right-6 top-6 h-9 w-9 sm:right-10 sm:top-10" aria-hidden="true" />
-          <SectionLabel>Setiap kolaborasi dimulai dari sini</SectionLabel>
-          <h2 className="max-w-3xl text-4xl font-black leading-[1.02] sm:text-6xl">Ada kebutuhan digital?<br />Mari diskusikan bersama.</h2>
-          <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Ceritakan kebutuhan usaha atau lembaga Anda. Kami siap mendengarkan dan mencari bentuk kolaborasi yang sesuai, dengan harapan menjadi karya yang bermanfaat dan berkah.</p>
-          <div className="mt-8 flex flex-wrap gap-4">
-            <a className="inline-flex min-h-12 items-center gap-2 border-2 border-black bg-[#b8f28b] px-5 py-3 text-sm font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none" href={buildWhatsappUrl()} target="_blank" rel="noopener noreferrer">
-              <LuMessageCircle className="h-5 w-5" aria-hidden="true" /> Hubungi kami via WhatsApp <LuArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            </a>
+        <Reveal>
+          <div className="relative border-2 border-black bg-white p-7 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] sm:p-12 lg:p-16">
+            <LuAsterisk className="absolute right-6 top-6 h-9 w-9 sm:right-10 sm:top-10" aria-hidden="true" />
+            <SectionLabel>Setiap kolaborasi dimulai dari sini</SectionLabel>
+            <h2 className="max-w-3xl text-4xl font-black leading-[1.02] sm:text-6xl">Ada kebutuhan digital?<br />Mari diskusikan bersama.</h2>
+            <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Ceritakan kebutuhan usaha atau lembaga Anda. Kami siap mendengarkan dan mencari bentuk kolaborasi yang sesuai, dengan harapan menjadi karya yang bermanfaat dan berkah.</p>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <a className="inline-flex min-h-12 items-center gap-2 border-2 border-black bg-[#b8f28b] px-5 py-3 text-sm font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none" href={buildWhatsappUrl()} target="_blank" rel="noopener noreferrer">
+                <LuMessageCircle className="h-5 w-5" aria-hidden="true" /> Hubungi kami via WhatsApp <LuArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </a>
+            </div>
           </div>
-        </div>
+        </Reveal>
       </section>
       </div>
 

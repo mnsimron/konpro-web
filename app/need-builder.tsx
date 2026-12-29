@@ -1,23 +1,21 @@
 "use client";
 
-import { useState } from "react";
 import { LuArrowUpRight, LuCheck, LuMessageCircle } from "react-icons/lu";
-import { toggleSelectedService, useSelectedServices } from "./need-store";
+import {
+  businessTypes,
+  selectBusinessType,
+  toggleSelectedService,
+  useSelectedBusiness,
+  useSelectedServices,
+  type BusinessLabel,
+} from "./need-store";
 import { services } from "./services";
 import { buildWhatsappUrl } from "./whatsapp";
-
-// `intro` completes the sentence "saya dari …" in the WhatsApp message.
-const businessTypes = [
-  { label: "UMKM", intro: "UMKM" },
-  { label: "Travel Haji/Umrah", intro: "travel Haji/Umrah" },
-  { label: "Pondok Pesantren", intro: "pondok pesantren" },
-  { label: "Lainnya", intro: null },
-];
 
 const chipClass =
   "inline-flex min-h-12 cursor-pointer select-none items-center gap-2 rounded-full border-2 border-black bg-white px-5 py-2.5 text-sm font-bold shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none has-checked:bg-black has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-black";
 
-function buildMessage(businessLabel: string | null, selectedServices: string[]) {
+function buildMessage(businessLabel: BusinessLabel | null, selectedServices: string[]) {
   const intro = businessTypes.find(({ label }) => label === businessLabel)?.intro;
   const opening = `Halo Kontrakan Production, saya ${intro ? `dari ${intro} dan ` : ""}ingin berdiskusi tentang`;
 
@@ -26,7 +24,7 @@ function buildMessage(businessLabel: string | null, selectedServices: string[]) 
 }
 
 export default function NeedBuilder() {
-  const [businessLabel, setBusinessLabel] = useState<string | null>(null);
+  const businessLabel = useSelectedBusiness();
   const selectedTitles = useSelectedServices();
 
   // Follows the order of `services`, not the order of the clicks.
@@ -48,7 +46,7 @@ export default function NeedBuilder() {
                   name="jenis-usaha"
                   className="peer sr-only"
                   checked={businessLabel === label}
-                  onChange={() => setBusinessLabel(label)}
+                  onChange={() => selectBusinessType(label)}
                 />
                 <LuCheck className="hidden h-4 w-4 peer-checked:block" aria-hidden="true" />
                 {label}

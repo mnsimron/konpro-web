@@ -1,6 +1,6 @@
 # AGENTS.md: Kontrakan Production website
 
-Guide for AI agents working in this repo. Facts were verified against the code on 2026-12-29. If the code and this file disagree, trust the code and update this file.
+Guide for AI agents working in this repo. Facts were verified against the code on 2026-12-30. If the code and this file disagree, trust the code and update this file.
 
 ## Project overview
 
@@ -48,9 +48,15 @@ Use npm (`package-lock.json` is the lockfile).
 
 ```text
 app/
-  layout.tsx              Root layout: Geist fonts, site metadata, <html>/<body>
+  layout.tsx              Root layout: Geist fonts, site metadata, <html>/<body>, loading screen
+  loading-screen.tsx      Client component: intro overlay; percentages rise from the chimney of the animated logo
   page.tsx                The only page: all sections plus the projects and process data
   services.ts             Service names, descriptions, icons and scene IDs (single source)
+  services-strip.tsx      Marquee of service names below the hero
+  sector-solutions.tsx    Client component: "Solusi untuk sektor Anda" tabs; holds the sector copy
+  faq-section.tsx         Client component: FAQ accordion; holds the questions and answers
+  reveal.tsx              Client component: one-time scroll entrance wrapper
+  scroll-progress.tsx     Client component: reading progress bar under the header
   whatsapp.ts             WhatsApp number, messages and link builder
   project-carousel.tsx    Client component: sector filter and carousel (drag, buttons, arrow keys); exports the Project type
   project-dialog.tsx      Client component: "Lihat detail" modal for one project
@@ -58,10 +64,10 @@ app/
   service-scenes.ts       The four service illustrations as plain data
   service-stage-fallback.tsx  Draws a scene as SVG
   service-stage-canvas.tsx    Client component: draws and animates a scene with PixiJS
-  need-store.ts           Selected services, shared by #services and the need builder
+  need-store.ts           Business types, the chosen one and selected services, shared across sections
   need-builder.tsx        Client component: "Pilih kebutuhan Anda" picker that builds the WhatsApp message
   mobile-menu.tsx         Client component: navigation below the md breakpoint
-  smooth-scroll.ts        Scroll animation and reduced-motion check
+  smooth-scroll.ts        Scroll animation, reduced-motion check and scrollToNeedBuilder
   smooth-scroll-link.tsx  Client component: animated in-page anchor link
   use-canvas-gate.ts      Hook: may a canvas replace its static fallback?
   use-pixi-stage.ts       Hook: PixiJS lifecycle, input, pausing and cleanup for every canvas
@@ -80,9 +86,9 @@ eslint.config.mjs         ESLint flat config
 tsconfig.json             Strict TypeScript; the @/* alias maps to the repo root
 ```
 
-The only page is `/`. Page order: header, hero, services strip, `#work`, `#services`, `#studio`, process, need builder, `#contact`, footer. Navigation depends on those four IDs, so do not rename them without updating every link.
+The only page is `/`. Page order: header, hero, services strip, `#work`, `#services`, `#sector-solutions`, `#studio`, process, `#need-builder`, `#faq`, `#contact`, footer. Navigation depends on `#work`, `#services`, `#studio` and `#contact`, and the buttons that lead to the need builder depend on `#need-builder`, so do not rename them without updating every link. Section backgrounds alternate between white and `#f2f2ef`; keep that when adding or moving a section.
 
-Assets in use: `icon-long.jpg` (logo), `icon-tab-shape-rounded.png` (tab icon), and the three project screenshots (`project-*.webp`). Other files in `public/` are currently unreferenced.
+Assets in use: `icon-long.jpg` (logo), `icon-tab-shape-rounded.png` (tab icon), `konpro-loading-animated.svg` (loading screen), and the three project screenshots (`project-*.webp`). Other files in `public/` are currently unreferenced.
 
 ## Content and data
 
@@ -116,10 +122,15 @@ There are no case study detail pages, and the type has no fields for slug, resul
 
 ### Services and process
 
-- `services` in `app/services.ts`: `{ title, description, stripLabel, studioLabel, icon, scene }`. It feeds the strip below the hero (`stripLabel`), `#services`, the `#studio` checklist (`studioLabel`), the need builder and the JSON-LD. The share image and `siteDescription` text are separate; check them too.
+- `services` in `app/services.ts`: `{ title, description, stripLabel, studioLabel, icon, scene }`. It feeds the strip below the hero (`stripLabel`), `#services`, the sector tabs, the `#studio` checklist (`studioLabel`), the need builder and the JSON-LD. The share image and `siteDescription` text are separate; check them too.
 - `process` in `app/page.tsx`: `[number, title, description, tip]` tuples. `tip` is the expandable "Yang bisa Anda siapkan" text: advice for visitors, never a promise. The `/ 03` total is hardcoded in the markup.
-- Business types in the need builder are `businessTypes` in `app/need-builder.tsx`. Do not add prices, timelines or guarantees to its summary. Its selected services live in `app/need-store.ts`; change them only through `toggleSelectedService`.
+- Business types are `businessTypes` in `app/need-store.ts`. Do not add prices, timelines or guarantees to the need builder summary. Change its choices only through `selectBusinessType` and `toggleSelectedService`.
+- Sector tabs are `sectors` in `app/sector-solutions.tsx`; each points to services by `scene` and to a business type by label. FAQ entries are `faqs` in `app/faq-section.tsx`. Both state only general facts: no clients, results, prices, timelines, addresses or unconfirmed policies.
 - To change a service illustration, edit `app/service-scenes.ts` only. The SVG and PixiJS versions both draw from it and must stay identical at rest.
+
+### Loading screen
+
+`app/loading-screen.tsx` draws `public/konpro-loading-animated.svg` (viewBox 400×320). The smoke starts at the chimney mouth given by the `chimney` constant, so update it if the artwork changes. The overlay is part of the server HTML: it shows no words, is `aria-hidden`, is removed without JavaScript (`noscript:hidden`, plus a 5 s CSS failsafe in `globals.css`) and locks scrolling only while `html[data-loading]` is set. Keep the page rendered underneath; never gate `{children}` on it. It delays the first view of the page by about 2 s, so do not lengthen it.
 
 ### Contact
 
@@ -140,7 +151,7 @@ Neo-brutalist, mostly black and white, light mode only:
 
 - **Borders:** `border-2 border-black`, square corners. Circles are decorative only. Rounded pills are allowed for the background pills, the project filter and the need builder's toggle chips.
 - **Shadows:** hard offset, no blur: `shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`. On hover, lift with `-translate-y-1` and use the 6px version.
-- **Colors:** black, white, zinc grays for secondary text, `#f2f2ef` for alternating sections, `#b8f28b` as the accent. The accent is reserved for WhatsApp buttons and text selection.
+- **Colors:** black, white, zinc grays for secondary text, `#f2f2ef` for alternating sections, `#b8f28b` as the accent. The accent is reserved for WhatsApp buttons and text selection. The loading artwork also uses it in its window panes.
 - **Illustration colors:** coral, yellow, blue, pink and lilac (`pillColors`), never the accent green, and only in the background pills and the `#services` stage. Both use black outlines and a solid black 3D side.
 - **Background pills:** use them only in the hero and `#contact`, behind the content, `pointer-events-none` and `aria-hidden`. Position them in the empty bands around the text, never under it. The canvas also pushes pills out of every `[data-pill-safe-zone]` element in the hero; keep that attribute around the text. Check both the `compact` (below 1024px) and `wide` layouts after changing hero content.
 - **Press feedback:** buttons drop onto their shadow with `active:translate-x-1 active:translate-y-1 active:shadow-none`.
@@ -161,6 +172,7 @@ Apply these to new or changed work:
 - Mark decorative icons `aria-hidden="true"`. Keep interactive elements usable by keyboard.
 - Respect `prefers-reduced-motion` in new animations. `globals.css` turns off CSS animations and transitions globally; JavaScript motion must check it separately. With reduced motion, the static fallbacks stay and PixiJS is not loaded.
 - Keep `pixi.js` out of the initial bundle: load canvases with `next/dynamic` and `ssr: false`, behind `useCanvasGate`. Without WebGL, PixiJS is not downloaded.
+- Wrap entrance animations in `Reveal`; its content must stay visible without JavaScript and with reduced motion.
 - Every canvas must use `usePixiStage`, which caps the resolution at 2, stops rendering when off-screen or in a hidden tab, and cleans up. Canvases stay `pointer-events-none` and `aria-hidden`, and need a static fallback.
 - Keep `/` statically prerendered (`○` in the build output), and justify any new client-side dependency.
 

@@ -25,3 +25,11 @@ export function smoothScrollTo(target: HTMLElement, duration: number, offset = 0
 
   requestAnimationFrame(scrollFrame);
 }
+
+/** Moves the visitor, and keyboard or screen reader focus, to the need builder. */
+export function scrollToNeedBuilder() {
+  const section = document.getElementById("need-builder");
+  if (!section) return;
+  smoothScrollTo(section, 900);
+  document.getElementById("need-builder-title")?.focus({ preventScroll: true });
+}

@@ -6,7 +6,7 @@ import { LuArrowDown, LuCheck } from "react-icons/lu";
 import { toggleSelectedService, useSelectedServices } from "./need-store";
 import ServiceStageFallback from "./service-stage-fallback";
 import { services } from "./services";
-import { smoothScrollTo } from "./smooth-scroll";
+import { scrollToNeedBuilder, smoothScrollTo } from "./smooth-scroll";
 import { useCanvasGate } from "./use-canvas-gate";
 
 // Loaded only when the section comes close, and never when the SVG fallback is enough.
@@ -52,13 +52,7 @@ export default function ServicesShowcase() {
 
   function handlePlanClick() {
     toggleSelectedService(active.title);
-    if (isPlanned) return;
-
-    const section = document.getElementById("need-builder");
-    if (!section) return;
-    smoothScrollTo(section, 900);
-    // Keyboard and screen reader users continue from the builder, not from here.
-    document.getElementById("need-builder-title")?.focus({ preventScroll: true });
+    if (!isPlanned) scrollToNeedBuilder();
   }
 
   return (

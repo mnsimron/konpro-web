@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="400" height="320" fill="none" role="img" aria-label="Memuat Kontrakan Production">
+  <style>
+    .kp-roof {
+      stroke-dasharray: 590;
+      stroke-dashoffset: 590;
+      animation: kp-draw-roof 2.20s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    .kp-arch {
+      stroke-dasharray: 470;
+      stroke-dashoffset: 470;
+      animation: kp-draw-arch 2.20s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    }
+    .kp-chim {
+      stroke-dasharray: 335;
+      stroke-dashoffset: 335;
+      animation: kp-draw-chim 2.20s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+    }
+    .kp-grid {
+      stroke-dasharray: 135;
+      stroke-dashoffset: 135;
+      animation: kp-draw-grid 2.20s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+    }
+    .kp-base {
+      transform-origin: 200px 286px;
+      animation: kp-draw-base 2.20s cubic-bezier(0.33, 1, 0.68, 1) infinite;
+    }
+    .kp-pane {
+      opacity: 0;
+      animation: kp-pulse-pane 2.20s ease-in-out infinite;
+    }
+    .kp-p1 { animation-delay: 0.08s; }
+    .kp-p2 { animation-delay: 0.16s; }
+    .kp-p3 { animation-delay: 0.24s; }
+    .kp-p4 { animation-delay: 0.32s; }
+
+    @keyframes kp-draw-base {
+      0%, 100% { transform: scaleX(0); opacity: 0; }
+      15%, 78% { transform: scaleX(1); opacity: 1; }
+      95% { transform: scaleX(0); opacity: 0; }
+    }
+    @keyframes kp-draw-roof {
+      0%, 6% { stroke-dashoffset: 590; }
+      36%, 78% { stroke-dashoffset: 0; }
+      96%, 100% { stroke-dashoffset: -590; }
+    }
+    @keyframes kp-draw-chim {
+      0%, 18% { stroke-dashoffset: 335; }
+      46%, 78% { stroke-dashoffset: 0; }
+      96%, 100% { stroke-dashoffset: -335; }
+    }
+    @keyframes kp-draw-grid {
+      0%, 30% { stroke-dashoffset: 135; }
+      56%, 78% { stroke-dashoffset: 0; }
+      95%, 100% { stroke-dashoffset: -135; }
+    }
+    @keyframes kp-draw-arch {
+      0%, 24% { stroke-dashoffset: 470; }
+      60%, 78% { stroke-dashoffset: 0; }
+      97%, 100% { stroke-dashoffset: -470; }
+    }
+    @keyframes kp-pulse-pane {
+      0%, 42%, 88%, 100% { opacity: 0; }
+      64% { opacity: 0.82; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .kp-roof, .kp-arch, .kp-chim, .kp-grid, .kp-base {
+        animation: none !important;
+        stroke-dashoffset: 0 !important;
+        transform: none !important;
+        opacity: 1 !important;
+      }
+      .kp-pane { animation: none !important; opacity: 0.45 !important; }
+    }
+  </style>
+  <g class="kp-panes" fill="#b8f28b">
+    <path class="kp-pane kp-p0" d="M 86 30 L 121 30 L 121 78 L 86 78 Z" />
+    <path class="kp-pane kp-p1" d="M 121 30 L 156 30 L 156 78 L 121 78 Z" />
+    <path class="kp-pane kp-p2" d="M 86 78 L 121 78 L 121 126 L 86 126 Z" />
+    <path class="kp-pane kp-p3" d="M 121 78 L 156 78 L 156 112 L 145.38 126 L 121 126 Z" />
+    <path class="kp-pane kp-p4" d="M 86 126 L 121 126 L 121 158.14 L 86 204.27 Z" />
+  </g>
+  <g stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <path class="kp-base" d="M 24 286 L 376 286" stroke-width="5.00" />
+    <path class="kp-chim" d="M 86 204.27 L 86 30 L 156 30 L 156 112" stroke-width="9.50" />
+    <path class="kp-grid" d="M 121 30 L 121 158.14" stroke-width="5.00" />
+    <path class="kp-grid" d="M 86 78 L 156 78" stroke-width="5.00" />
+    <path class="kp-grid" d="M 86 126 L 145.38 126" stroke-width="5.00" />
+    <path class="kp-roof" d="M 24 286 L 200 54 L 376 286" stroke-width="10.00" />
+    <path class="kp-arch" d="M 24 286 C 96 285, 146 276, 162 246 C 178 216, 191 144, 200 144 C 209 144, 222 216, 238 246 C 254 276, 304 285, 376 286" stroke-width="10.00" />
+  </g>
+</svg>
