@@ -77,6 +77,39 @@ body {
   font-family: var(--font-geist-sans), sans-serif;
 }
 
+/* Accordion height animation. Browsers without support open and close it instantly. */
+@supports (interpolate-size: allow-keywords) {
+  .process-details {
+    interpolate-size: allow-keywords;
+  }
+
+  .process-details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size 220ms ease,
+      content-visibility 220ms allow-discrete;
+  }
+
+  .process-details[open]::details-content {
+    block-size: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after,
+  ::details-content {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 ::selection {
   background: #b8f28b;
   color: #171717;

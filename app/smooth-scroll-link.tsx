@@ -7,6 +7,7 @@ type SmoothScrollLinkProps = {
   className: string;
   children: ReactNode;
   duration?: number;
+  onNavigate?: () => void;
 };
 
 export default function SmoothScrollLink({
@@ -14,6 +15,7 @@ export default function SmoothScrollLink({
   className,
   children,
   duration = 1400,
+  onNavigate,
 }: SmoothScrollLinkProps) {
   function handleClick(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -28,6 +30,10 @@ export default function SmoothScrollLink({
 
     const target = href === "#" ? document.documentElement : document.getElementById(href.slice(1));
     if (!target) return;
+
+    onNavigate?.();
+    // Let the browser jump straight to the section.
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     event.preventDefault();
     window.history.pushState(null, "", href);

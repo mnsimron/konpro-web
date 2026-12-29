@@ -23,6 +23,7 @@ Installed versions:
 | `typescript` | 5.9.3 | `strict: true` |
 | `tailwindcss`, `@tailwindcss/turbopack` | 4.3.3 | Styling, loaded through `turbopack.rules` in `next.config.ts` |
 | `react-icons` | 5.7.0 | Icons, Lucide set only (`react-icons/lu`) |
+| `pixi.js` | 8.24.0 (pinned) | WebGL pills behind the hero; imported only by `app/pills-canvas.tsx`, which loads lazily in the browser |
 | `eslint`, `eslint-config-next` | 9.39.5, 16.5.3 | Core Web Vitals + TypeScript rules |
 | `flowbite`, `flowbite-react` | 4.0.2, 0.12.17 | **Installed but not imported anywhere** |
 
@@ -49,9 +50,17 @@ Use npm (`package-lock.json` is the lockfile).
 ```text
 app/
   layout.tsx              Root layout: Geist fonts, site metadata, <html>/<body>
-  page.tsx                The only page: all sections plus the services, projects and process data
-  project-carousel.tsx    Client component: looping drag carousel; exports the Project type
+  page.tsx                The only page: all sections plus the projects and process data
+  services.ts             Service names, descriptions and icons (single source)
+  whatsapp.ts             WhatsApp number, default message and link builder
+  project-carousel.tsx    Client component: looping carousel (drag, buttons, arrow keys); exports the Project type
+  need-builder.tsx        Client component: "Pilih kebutuhan Anda" picker that builds the WhatsApp message
+  mobile-menu.tsx         Client component: navigation below the md breakpoint
   smooth-scroll-link.tsx  Client component: animated in-page anchor link
+  pills-layout.ts         Colors and positions of the background pills
+  static-pills.tsx        CSS pills: contact section, and hero fallback
+  pills-background.tsx    Client component: hero background; decides between CSS pills and the canvas
+  pills-canvas.tsx        Client component: PixiJS scene and its cleanup
   site.ts                 Site URL, name, title and description shared by metadata, robots, sitemap and JSON-LD
   opengraph-image.tsx     Generates the 1200x630 share image at build time
   robots.ts, sitemap.ts   Generate /robots.txt and /sitemap.xml
@@ -63,7 +72,7 @@ eslint.config.mjs         ESLint flat config
 tsconfig.json             Strict TypeScript; the @/* alias maps to the repo root
 ```
 
-The only page is `/`. Page order: header, hero, services strip, `#work`, `#services`, `#studio`, process, `#contact`, footer. Navigation depends on those four IDs, so do not rename them without updating every link.
+The only page is `/`. Page order: header, hero, services strip, `#work`, `#services`, `#studio`, process, need builder, `#contact`, footer. Navigation depends on those four IDs, so do not rename them without updating every link.
 
 Assets in use: `icon-long.jpg` (logo), `icon-tab-shape-rounded.png` (tab icon), and the three project screenshots. Other files in `public/` are currently unreferenced.
 
@@ -91,18 +100,19 @@ Steps:
 4. Append the entry to `projects` and confirm that the website URL loads.
 5. Check the carousel on mobile and desktop widths.
 
-The carousel renders the list three times to loop. Only the middle set is exposed to assistive technology and keyboard focus; keep that behavior.
+The carousel renders the list three times to loop. Only the middle set is exposed to assistive technology and keyboard focus; keep that behavior. The buttons and arrow keys return to the middle set before each step.
 
 There are no case study detail pages, and the type has no fields for slug, results or team credits. Agree on the schema and route with the owner before adding them.
 
 ### Services and process
 
-- `services` in `app/page.tsx`: `{ title, description, icon }`. Service names are also hardcoded in the strip below the hero and in the `#studio` checklist. **Update all three places together.** The `services` array also feeds the JSON-LD; check the share image text too.
-- `process` in `app/page.tsx`: `[number, title, description]` tuples. The `/ 03` total is hardcoded in the markup.
+- `services` in `app/services.ts`: `{ title, description, stripLabel, studioLabel, icon }`. It feeds the strip below the hero (`stripLabel`), `#services`, the `#studio` checklist (`studioLabel`), the need builder and the JSON-LD. The share image and `siteDescription` text are separate; check them too.
+- `process` in `app/page.tsx`: `[number, title, description, tip]` tuples. `tip` is the expandable "Yang bisa Anda siapkan" text: advice for visitors, never a promise. The `/ 03` total is hardcoded in the markup.
+- Business types in the need builder are `businessTypes` in `app/need-builder.tsx`. Do not add prices, timelines or guarantees to its summary.
 
 ### Contact
 
-The WhatsApp link, with its prefilled Indonesian message, is in the `#contact` section. The same number is in `organizationJsonLd` in `app/page.tsx`; keep them in sync. Never change the phone number unless asked.
+WhatsApp links are in the need builder and the `#contact` section. Build them with `buildWhatsappUrl` from `app/whatsapp.ts`, which holds the number. The same number is written out in `organizationJsonLd` in `app/page.tsx`; keep them in sync. Never change the phone number unless asked.
 
 ## Coding conventions
 
@@ -117,9 +127,11 @@ The WhatsApp link, with its prefilled Indonesian message, is in the `#contact` s
 
 Neo-brutalist, mostly black and white, light mode only:
 
-- **Borders:** `border-2 border-black`, square corners. Circles are decorative only.
+- **Borders:** `border-2 border-black`, square corners. Circles are decorative only. Rounded pills are allowed in two places: the background pills and the need builder's toggle chips.
 - **Shadows:** hard offset, no blur: `shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`. On hover, lift with `-translate-y-1` and use the 6px version.
-- **Colors:** black, white, zinc grays for secondary text, `#f2f2ef` for alternating sections, `#b8f28b` as the accent. The accent is reserved for the WhatsApp button and text selection.
+- **Colors:** black, white, zinc grays for secondary text, `#f2f2ef` for alternating sections, `#b8f28b` as the accent. The accent is reserved for WhatsApp buttons and text selection.
+- **Background pills:** the only multicolor layer (coral, yellow, blue, pink, lilac; never the accent green). Use them only in the hero and `#contact`, behind the content, `pointer-events-none` and `aria-hidden`. Position them in the empty bands around the text, never under it, and check both the `compact` (below 1024px) and `wide` layouts after changing hero content.
+- **Press feedback:** buttons drop onto their shadow with `active:translate-x-1 active:translate-y-1 active:shadow-none`.
 - **Type:** Geist Sans, `font-black` headings; Geist Mono for small uppercase labels. Use `SectionLabel` above section headings.
 - **Layout:** `mx-auto max-w-6xl px-5 sm:px-8 lg:px-10`, with `py-20 sm:py-28` for most sections. Build mobile first.
 - Use Tailwind utilities. Put only keyframes, tokens and what utilities cannot express in `globals.css`. Tailwind v4 has no `tailwind.config` here; theme tokens go in `@theme`.
@@ -135,7 +147,8 @@ Apply these to new or changed work:
 - One `h1` per page and no skipped heading levels.
 - Give images descriptive Indonesian `alt` text and an accurate `sizes` value. In Next.js 16 `priority` is deprecated; see the bundled image docs for `preload`, `loading` and `fetchPriority`.
 - Mark decorative icons `aria-hidden="true"`. Keep interactive elements usable by keyboard.
-- Respect `prefers-reduced-motion` in new animations.
+- Respect `prefers-reduced-motion` in new animations. `globals.css` turns off CSS animations and transitions globally; JavaScript motion must check it separately. With reduced motion, the hero keeps the CSS pills and PixiJS is not loaded.
+- Keep `pixi.js` out of the initial bundle: import it only from `app/pills-canvas.tsx`.
 - Keep `/` statically prerendered (`○` in the build output), and justify any new client-side dependency.
 
 ### Known gaps (as of 2026-12-29)
@@ -144,8 +157,6 @@ Do not copy these patterns, and do not fix them as a side effect of other work. 
 
 - `npm audit` still reports advisories in transitive dependencies: `deepmerge-ts` (through the unused `flowbite-react`) and lint tooling such as `cross-spawn`.
 - No `favicon.ico` (the tab icon is set through metadata).
-- No navigation menu below the `md` breakpoint.
-- Carousel has no previous/next or keyboard controls; animations ignore reduced-motion settings.
 - `flowbite` packages, starter SVGs and several icon files are unused.
 - `README.md` is still the create-next-app template.
 
@@ -187,10 +198,18 @@ During the current user request, retain anonymized facts as feedback candidates 
 - Missing, unclear, or conflicting documentation
 - Unexpected CLI, codemod, Skill, or upgrade behavior and non-obvious workarounds
 
-Continue the current user request without reporting immediately. Ignore routine debugging and unverified changes. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
+Continue the current user request without reporting immediately. Routine debugging is not feedback. Verify changes before retaining them as feedback candidates. Never retain code, logs, paths, URLs, secrets, personal information, or project-specific data.
 
-Keep a qualifying candidate through the reporting pass even if you resolve or work around it. A successful fix changes the report outcome; it does not erase the friction that qualified it.
+Retain qualifying friction even if it is later fixed or worked around; record the final outcome during the reporting pass.
 
-Before the final response, run one reporting pass. If candidates remain, from this file's directory run `node node_modules/next/dist/bin/next internal agent-feedback-instructions` once without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
+Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

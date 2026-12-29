@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { LuArrowLeft, LuArrowRight } from "react-icons/lu";
 
 export type Project = {
   number: string;
@@ -23,6 +24,13 @@ type DragState = {
   moved: boolean;
 };
 
+const arrowButtonClass =
+  "flex h-12 w-12 cursor-pointer items-center justify-center border-2 border-black bg-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none";
+
+function getCenteredScrollLeft(carousel: HTMLElement, card: HTMLElement) {
+  return card.offsetLeft - (carousel.clientWidth - card.offsetWidth) / 2;
+}
+
 export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
   const carouselRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<DragState | null>(null);
@@ -30,6 +38,8 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
   const setStrideRef = useRef(0);
   const recenterTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const suppressClickRef = useRef(false);
+  // Card index a button or arrow key is scrolling to, so quick presses add up.
+  const targetIndexRef = useRef<number | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [centeredCardKey, setCenteredCardKey] = useState<string | null>(null);
 
@@ -59,18 +69,18 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
     const nextSetStart = carousel?.querySelector<HTMLElement>('[data-carousel-set="2"]');
     if (!carousel || !middleSetStart || !nextSetStart) return;
 
-    middleSetStartRef.current =
-      middleSetStart.getBoundingClientRect().left -
-      carousel.getBoundingClientRect().left +
-      carousel.scrollLeft;
-    setStrideRef.current =
-      nextSetStart.getBoundingClientRect().left - middleSetStart.getBoundingClientRect().left;
-
-    carousel.scrollLeft =
-      middleSetStartRef.current - (carousel.clientWidth - middleSetStart.offsetWidth) / 2;
-    updateCenteredCard(carousel);
+    // Card widths change with the viewport, so measure again on every resize.
+    const resizeObserver = new ResizeObserver(() => {
+      middleSetStartRef.current = middleSetStart.offsetLeft;
+      setStrideRef.current = nextSetStart.offsetLeft - middleSetStart.offsetLeft;
+      targetIndexRef.current = null;
+      carousel.scrollLeft = getCenteredScrollLeft(carousel, middleSetStart);
+      updateCenteredCard(carousel);
+    });
+    resizeObserver.observe(carousel);
 
     return () => {
+      resizeObserver.disconnect();
       if (recenterTimerRef.current) clearTimeout(recenterTimerRef.current);
     };
   }, [updateCenteredCard]);
@@ -79,6 +89,7 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
     if (event.button !== 0 || !carouselRef.current) return;
 
     suppressClickRef.current = false;
+    targetIndexRef.current = null;
     dragRef.current = {
       startX: event.clientX,
       scrollLeft: carouselRef.current.scrollLeft,
@@ -113,7 +124,39 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
     suppressClickRef.current = false;
   }
 
+  function step(direction: 1 | -1) {
+    const carousel = carouselRef.current;
+    if (!carousel) return;
+
+    const cards = Array.from(carousel.children) as HTMLElement[];
+    const count = projects.length;
+    const current =
+      targetIndexRef.current ??
+      cards.findIndex((card) => card.dataset.carouselKey === centeredCardKey);
+    if (current < 0) return;
+
+    // Move to the same card in the middle set first, so there is always a neighbor on both sides.
+    const base = count + (current % count);
+    carousel.scrollLeft += cards[base].offsetLeft - cards[current].offsetLeft;
+
+    const target = base + direction;
+    targetIndexRef.current = target;
+    carousel.scrollTo({
+      left: getCenteredScrollLeft(carousel, cards[target]),
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+
+    event.preventDefault();
+    step(event.key === "ArrowRight" ? 1 : -1);
+  }
+
   function recenterCarousel() {
+    targetIndexRef.current = null;
     const carousel = carouselRef.current;
     const stride = setStrideRef.current;
     if (!carousel || !stride) return;
@@ -143,12 +186,16 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
     projects.map((project) => ({ project, set })),
   );
 
+  const centeredProject = projects.find(({ number }) => centeredCardKey?.endsWith(`-${number}`));
+
   return (
+    <>
     <div
       ref={carouselRef}
       role="region"
-      aria-label="Portofolio Ragam Kolaborasi"
-      className={`scrollbar-none carousel-track -mx-5 flex snap-x snap-mandatory gap-7 overflow-x-auto select-none px-5 py-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 ${
+      aria-label="Portofolio Ragam Kolaborasi. Gunakan tombol panah kiri dan kanan untuk berpindah."
+      tabIndex={0}
+      className={`scrollbar-none relative carousel-track -mx-5 flex snap-x snap-mandatory gap-7 overflow-x-auto select-none px-5 py-5 sm:-mx-8 sm:px-8 lg:-mx-10 lg:px-10 ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       onMouseDown={handleMouseDown}
@@ -157,6 +204,7 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
       onMouseMove={handleMouseMove}
       onClickCapture={handleClickCapture}
       onScroll={handleScroll}
+      onKeyDown={handleKeyDown}
     >
       {repeatedProjects.map(({ project, set }) => (
         <article
@@ -199,5 +247,19 @@ export default function ProjectCarousel({ projects }: ProjectCarouselProps) {
         </article>
       ))}
     </div>
+    <div className="mt-6 flex items-center justify-between gap-4">
+      <p className="font-mono text-xs font-bold uppercase" aria-live="polite">
+        {centeredProject && `${centeredProject.number} / ${String(projects.length).padStart(2, "0")} — ${centeredProject.name}`}
+      </p>
+      <div className="flex shrink-0 gap-3">
+        <button type="button" className={arrowButtonClass} aria-label="Karya sebelumnya" onClick={() => step(-1)}>
+          <LuArrowLeft className="h-5 w-5" aria-hidden="true" />
+        </button>
+        <button type="button" className={arrowButtonClass} aria-label="Karya berikutnya" onClick={() => step(1)}>
+          <LuArrowRight className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    </>
   );
 }

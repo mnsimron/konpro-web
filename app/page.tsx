@@ -1,42 +1,24 @@
 import Image from "next/image";
+import MobileMenu from "./mobile-menu";
+import NeedBuilder from "./need-builder";
+import PillsBackground from "./pills-background";
+import { contactPills } from "./pills-layout";
 import ProjectCarousel, { type Project } from "./project-carousel";
+import { services } from "./services";
 import { siteDescription, siteName, siteUrl } from "./site";
 import SmoothScrollLink from "./smooth-scroll-link";
+import StaticPills from "./static-pills";
+import { buildWhatsappUrl } from "./whatsapp";
+import { Fragment } from "react";
 import {
   LuArrowDown,
   LuArrowUpRight,
   LuAsterisk,
   LuCheck,
-  LuCode,
   LuMessageCircle,
   LuMousePointer2,
-  LuPencilRuler,
-  LuWorkflow,
+  LuPlus,
 } from "react-icons/lu";
-import type { IconType } from "react-icons";
-
-const services: { title: string; description: string; icon: IconType }[] = [
-  {
-    title: "Website & SEO",
-    description: "Pengembangan website dan analisis SEO sesuai kebutuhan bisnis.",
-    icon: LuCode,
-  },
-  {
-    title: "Desain grafis & identitas merek",
-    description: "Logo dan materi visual yang membantu usaha tampil konsisten.",
-    icon: LuAsterisk,
-  },
-  {
-    title: "Konten media sosial",
-    description: "Konten untuk memperkenalkan layanan dan cerita usaha di media sosial.",
-    icon: LuPencilRuler,
-  },
-  {
-    title: "Foto, video & drone",
-    description: "Produksi visual dari pengarahan hingga pengambilan gambar dan editing.",
-    icon: LuWorkflow,
-  },
-];
 
 const projects: Project[] = [
   {
@@ -68,10 +50,11 @@ const projects: Project[] = [
   },
 ];
 
+// The fourth item is a tip for visitors, not a promise about how we work.
 const process = [
-  ["01", "Pahami kebutuhan", "Kami mendengarkan tujuan dan kebutuhan usaha atau lembaga Anda sebelum menentukan langkah."],
-  ["02", "Berkolaborasi sesuai keahlian", "Tim kami berbagi peran dalam website dan SEO, desain grafis, serta produksi foto dan video."],
-  ["03", "Tuntaskan dengan amanah", "Kami menjaga komunikasi dan pengerjaan, dengan harapan hasilnya memberi manfaat dan keberkahan."],
+  ["01", "Pahami kebutuhan", "Kami mendengarkan tujuan dan kebutuhan usaha atau lembaga Anda sebelum menentukan langkah.", "Ceritakan siapa yang ingin Anda jangkau dan apa yang ingin dicapai. Belum rinci pun tidak apa-apa."],
+  ["02", "Berkolaborasi sesuai keahlian", "Tim kami berbagi peran dalam website dan SEO, desain grafis, serta produksi foto dan video.", "Bila sudah ada, siapkan logo, foto, atau contoh gaya yang Anda sukai."],
+  ["03", "Tuntaskan dengan amanah", "Kami menjaga komunikasi dan pengerjaan, dengan harapan hasilnya memberi manfaat dan keberkahan.", "Sampaikan masukan Anda dengan terbuka, agar hasilnya sesuai dengan kebutuhan."],
 ];
 
 const organizationJsonLd = {
@@ -128,13 +111,18 @@ export default function Home() {
             <SmoothScrollLink className="uppercase transition-colors hover:text-zinc-600" href="#services">Layanan</SmoothScrollLink>
             <SmoothScrollLink className="uppercase transition-colors hover:text-zinc-600" href="#studio">Studio</SmoothScrollLink>
           </nav>
-          <SmoothScrollLink className="inline-flex shrink-0 items-center gap-1.5 border-2 border-black px-2.5 py-2 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm" duration={700} href="#contact">
+          <div className="flex items-center gap-3">
+          <SmoothScrollLink className="inline-flex shrink-0 items-center gap-1.5 border-2 border-black px-2.5 py-2 text-xs font-bold shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-0.5 hover:shadow-[5px_5px_0px_0px_rgba(0,0,0,1)] active:translate-x-[3px] active:translate-y-[3px] active:shadow-none max-[359px]:hidden sm:gap-2 sm:px-4 sm:py-2.5 sm:text-sm" duration={700} href="#contact">
             Mari ngobrol <LuArrowUpRight className="h-4 w-4" aria-hidden="true" />
           </SmoothScrollLink>
+          <MobileMenu />
+          </div>
         </div>
       </header>
 
       <main className="overflow-hidden bg-white pt-20 text-black">
+      <div className="relative isolate">
+      <PillsBackground />
       <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-10 lg:pt-28">
         <div className="relative z-10">
           <SectionLabel>kontrakan production</SectionLabel>
@@ -145,7 +133,7 @@ export default function Home() {
             Sejak 2020, kami membantu UMKM, biro perjalanan Haji dan Umrah, serta pondok pesantren melalui website, desain, SEO, dan konten digital. Kami berharap setiap karya membawa manfaat dan keberkahan.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <SmoothScrollLink className="inline-flex min-h-12 items-center gap-3 border-2 border-black bg-black px-5 py-3 text-sm font-bold text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]" href="#work">
+            <SmoothScrollLink className="inline-flex min-h-12 items-center gap-3 border-2 border-black bg-black px-5 py-3 text-sm font-bold text-white shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none" href="#work">
               Lihat kolaborasi kami <LuArrowDown className="h-4 w-4" aria-hidden="true" />
             </SmoothScrollLink>
             <span className="font-mono text-xs font-bold uppercase text-zinc-500">Tim kecil. Peran saling melengkapi.</span>
@@ -187,13 +175,16 @@ export default function Home() {
           <span className="absolute -bottom-8 -left-5 rotate-[-7deg] border-2 border-black bg-white px-3 py-2 font-mono text-xs font-bold uppercase shadow-[3px_3px_0px_0px_rgba(0,0,0,1)]">Mari~berkolaborasi</span>
         </div>
       </section>
+      </div>
 
       <div className="border-y-2 border-black bg-[#f2f2ef]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-8 gap-y-3 px-5 py-5 font-mono text-xs font-bold uppercase sm:gap-x-12 sm:px-8 lg:px-10">
-          <span>Website & SEO</span><LuAsterisk className="h-4 w-4" aria-hidden="true" />
-          <span>Logo & identitas merek</span><LuAsterisk className="h-4 w-4" aria-hidden="true" />
-          <span>Konten media sosial</span><LuAsterisk className="h-4 w-4" aria-hidden="true" />
-          <span>Foto, video & drone</span>
+          {services.map(({ stripLabel }, index) => (
+            <Fragment key={stripLabel}>
+              {index > 0 && <LuAsterisk className="h-4 w-4" aria-hidden="true" />}
+              <span>{stripLabel}</span>
+            </Fragment>
+          ))}
         </div>
       </div>
 
@@ -242,8 +233,8 @@ export default function Home() {
           <p className="mt-5 text-lg leading-8 text-zinc-700">Kini, kami bertiga berbagi peran sesuai keahlian: pengembangan website dan analisis SEO, desain grafis, serta pengarahan produksi foto dan video, editing, hingga menerbangkan drone. Kami pernah bekerja bersama UMKM, biro perjalanan Haji dan Umrah, hingga pondok pesantren, dengan kebutuhan dari logo dan identitas merek sampai website.</p>
           <p className="mt-5 text-lg leading-8 text-zinc-700">Dalam berkarya, kami berusaha menjunjung nilai-nilai Islam seperti amanah, kejujuran, dan saling menghargai. Kami berharap setiap kolaborasi membawa manfaat dan keberkahan bagi semua.</p>
           <div className="mt-8 grid gap-3 border-t-2 border-black pt-5 sm:grid-cols-2">
-            {["Pengembangan website dan analisis SEO", "Desain grafis, logo, dan identitas merek", "Produksi foto/video, editing, dan drone", "Konten media sosial untuk beragam kebutuhan"].map((item) => (
-              <div key={item} className="flex items-start gap-2 text-sm font-semibold leading-6"><LuCheck className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{item}</div>
+            {services.map(({ studioLabel }) => (
+              <div key={studioLabel} className="flex items-start gap-2 text-sm font-semibold leading-6"><LuCheck className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />{studioLabel}</div>
             ))}
           </div>
         </div>
@@ -256,17 +247,37 @@ export default function Home() {
             <h2 className="text-4xl font-black sm:text-5xl">Berkarya dengan amanah<span className="text-zinc-400">.</span></h2>
           </div>
           <div className="grid gap-4 md:grid-cols-3">
-            {process.map(([number, title, description]) => (
+            {process.map(([number, title, description, tip]) => (
               <article key={number} className="border-t-2 border-black pt-5">
                 <span className="font-mono text-xs font-bold">{number} / 03</span>
                 <h3 className="mt-5 text-xl font-black">{title}</h3>
                 <p className="mt-2 max-w-sm text-sm leading-6 text-zinc-600">{description}</p>
+                <details className="process-details group mt-5 border-2 border-black bg-white transition hover:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] open:shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-2 text-sm font-bold [&::-webkit-details-marker]:hidden">
+                    Yang bisa Anda siapkan
+                    <LuPlus className="h-5 w-5 shrink-0 transition-transform duration-200 group-open:rotate-45" aria-hidden="true" />
+                  </summary>
+                  <p className="border-t-2 border-black p-4 text-sm leading-6 text-zinc-600">{tip}</p>
+                </details>
               </article>
             ))}
           </div>
         </div>
       </section>
 
+      <section aria-labelledby="need-builder-title" className="border-b-2 border-black">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
+          <div className="mb-10 max-w-2xl sm:mb-12">
+            <SectionLabel>Mulai dari kebutuhan</SectionLabel>
+            <h2 id="need-builder-title" className="text-4xl font-black leading-tight sm:text-5xl">Pilih kebutuhan Anda<span className="text-zinc-400">.</span></h2>
+            <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Belum yakin harus mulai dari mana? Tidak apa-apa. Pilih yang paling mendekati, lalu kita bicarakan bersama.</p>
+          </div>
+          <NeedBuilder />
+        </div>
+      </section>
+
+      <div className="relative isolate">
+      <StaticPills layout={contactPills} />
       <section id="contact" className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
         <div className="relative border-2 border-black bg-white p-7 shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] sm:p-12 lg:p-16">
           <LuAsterisk className="absolute right-6 top-6 h-9 w-9 sm:right-10 sm:top-10" aria-hidden="true" />
@@ -274,12 +285,13 @@ export default function Home() {
           <h2 className="max-w-3xl text-4xl font-black leading-[1.02] sm:text-6xl">Ada kebutuhan digital?<br />Mari diskusikan bersama.</h2>
           <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Ceritakan kebutuhan usaha atau lembaga Anda. Kami siap mendengarkan dan mencari bentuk kolaborasi yang sesuai, dengan harapan menjadi karya yang bermanfaat dan berkah.</p>
           <div className="mt-8 flex flex-wrap gap-4">
-            <a className="inline-flex min-h-12 items-center gap-2 border-2 border-black bg-[#b8f28b] px-5 py-3 text-sm font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]" href="https://wa.me/6281290158831/?text=Halo%20Kontrakan%20Production%2C%20saya%20ingin%20berdiskusi%20tentang%20kebutuhan%20digital." target="_blank" rel="noopener noreferrer">
+            <a className="inline-flex min-h-12 items-center gap-2 border-2 border-black bg-[#b8f28b] px-5 py-3 text-sm font-bold shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)] active:translate-x-1 active:translate-y-1 active:shadow-none" href={buildWhatsappUrl()} target="_blank" rel="noopener noreferrer">
               <LuMessageCircle className="h-5 w-5" aria-hidden="true" /> Hubungi kami via WhatsApp <LuArrowUpRight className="h-4 w-4" aria-hidden="true" />
             </a>
           </div>
         </div>
       </section>
+      </div>
 
       <footer className="border-t-2 border-black">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 px-5 py-7 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-10">
