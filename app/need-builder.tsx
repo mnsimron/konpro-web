@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { LuArrowUpRight, LuCheck, LuMessageCircle } from "react-icons/lu";
+import { toggleSelectedService, useSelectedServices } from "./need-store";
 import { services } from "./services";
 import { buildWhatsappUrl } from "./whatsapp";
 
@@ -26,19 +27,13 @@ function buildMessage(businessLabel: string | null, selectedServices: string[]) 
 
 export default function NeedBuilder() {
   const [businessLabel, setBusinessLabel] = useState<string | null>(null);
-  const [selectedTitles, setSelectedTitles] = useState<string[]>([]);
+  const selectedTitles = useSelectedServices();
 
   // Follows the order of `services`, not the order of the clicks.
   const selectedServices = services
     .map(({ title }) => title)
     .filter((title) => selectedTitles.includes(title));
   const message = buildMessage(businessLabel, selectedServices);
-
-  function toggleService(title: string) {
-    setSelectedTitles((current) =>
-      current.includes(title) ? current.filter((item) => item !== title) : [...current, title],
-    );
-  }
 
   return (
     <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:gap-14">
@@ -71,7 +66,7 @@ export default function NeedBuilder() {
                   type="checkbox"
                   className="peer sr-only"
                   checked={selectedTitles.includes(title)}
-                  onChange={() => toggleService(title)}
+                  onChange={() => toggleSelectedService(title)}
                 />
                 <Icon className="h-4 w-4 peer-checked:hidden" aria-hidden="true" />
                 <LuCheck className="hidden h-4 w-4 peer-checked:block" aria-hidden="true" />

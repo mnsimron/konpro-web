@@ -23,7 +23,7 @@ Installed versions:
 | `typescript` | 5.9.3 | `strict: true` |
 | `tailwindcss`, `@tailwindcss/turbopack` | 4.3.3 | Styling, loaded through `turbopack.rules` in `next.config.ts` |
 | `react-icons` | 5.7.0 | Icons, Lucide set only (`react-icons/lu`) |
-| `pixi.js` | 8.24.0 (pinned) | WebGL pills behind the hero; imported only by `app/pills-canvas.tsx`, which loads lazily in the browser |
+| `pixi.js` | 8.24.0 (pinned) | WebGL canvases in the hero and `#services`; imported only by `use-pixi-stage.ts`, `pills-canvas.tsx` and `service-stage-canvas.tsx`, which load lazily in the browser |
 | `eslint`, `eslint-config-next` | 9.39.5, 16.5.3 | Core Web Vitals + TypeScript rules |
 | `flowbite`, `flowbite-react` | 4.0.2, 0.12.17 | **Installed but not imported anywhere** |
 
@@ -51,16 +51,25 @@ Use npm (`package-lock.json` is the lockfile).
 app/
   layout.tsx              Root layout: Geist fonts, site metadata, <html>/<body>
   page.tsx                The only page: all sections plus the projects and process data
-  services.ts             Service names, descriptions and icons (single source)
-  whatsapp.ts             WhatsApp number, default message and link builder
-  project-carousel.tsx    Client component: looping carousel (drag, buttons, arrow keys); exports the Project type
+  services.ts             Service names, descriptions, icons and scene IDs (single source)
+  whatsapp.ts             WhatsApp number, messages and link builder
+  project-carousel.tsx    Client component: sector filter and carousel (drag, buttons, arrow keys); exports the Project type
+  project-dialog.tsx      Client component: "Lihat detail" modal for one project
+  services-showcase.tsx   Client component: service cards, stage and the button that adds a service to the need builder
+  service-scenes.ts       The four service illustrations as plain data
+  service-stage-fallback.tsx  Draws a scene as SVG
+  service-stage-canvas.tsx    Client component: draws and animates a scene with PixiJS
+  need-store.ts           Selected services, shared by #services and the need builder
   need-builder.tsx        Client component: "Pilih kebutuhan Anda" picker that builds the WhatsApp message
   mobile-menu.tsx         Client component: navigation below the md breakpoint
+  smooth-scroll.ts        Scroll animation and reduced-motion check
   smooth-scroll-link.tsx  Client component: animated in-page anchor link
-  pills-layout.ts         Colors and positions of the background pills
+  use-canvas-gate.ts      Hook: may a canvas replace its static fallback?
+  use-pixi-stage.ts       Hook: PixiJS lifecycle, input, pausing and cleanup for every canvas
+  pills-layout.ts         Colors, positions and thickness of the background pills
   static-pills.tsx        CSS pills: contact section, and hero fallback
-  pills-background.tsx    Client component: hero background; decides between CSS pills and the canvas
-  pills-canvas.tsx        Client component: PixiJS scene and its cleanup
+  pills-background.tsx    Client component: hero background; CSS pills or the canvas
+  pills-canvas.tsx        Client component: PixiJS pill physics
   site.ts                 Site URL, name, title and description shared by metadata, robots, sitemap and JSON-LD
   opengraph-image.tsx     Generates the 1200x630 share image at build time
   robots.ts, sitemap.ts   Generate /robots.txt and /sitemap.xml
@@ -100,19 +109,22 @@ Steps:
 4. Append the entry to `projects` and confirm that the website URL loads.
 5. Check the carousel on mobile and desktop widths.
 
-The carousel renders the list three times to loop. Only the middle set is exposed to assistive technology and keyboard focus; keep that behavior. The buttons and arrow keys return to the middle set before each step.
+The carousel renders the list three times to loop. Only the middle set is exposed to assistive technology and keyboard focus; keep that behavior. The buttons and arrow keys return to the middle set before each step. Lists shorter than three projects (after filtering) do not loop and have no clones.
+
+The filter options come from the part of `type` before the middle dot, so spell sectors consistently. The "Lihat detail" dialog shows only `Project` fields.
 
 There are no case study detail pages, and the type has no fields for slug, results or team credits. Agree on the schema and route with the owner before adding them.
 
 ### Services and process
 
-- `services` in `app/services.ts`: `{ title, description, stripLabel, studioLabel, icon }`. It feeds the strip below the hero (`stripLabel`), `#services`, the `#studio` checklist (`studioLabel`), the need builder and the JSON-LD. The share image and `siteDescription` text are separate; check them too.
+- `services` in `app/services.ts`: `{ title, description, stripLabel, studioLabel, icon, scene }`. It feeds the strip below the hero (`stripLabel`), `#services`, the `#studio` checklist (`studioLabel`), the need builder and the JSON-LD. The share image and `siteDescription` text are separate; check them too.
 - `process` in `app/page.tsx`: `[number, title, description, tip]` tuples. `tip` is the expandable "Yang bisa Anda siapkan" text: advice for visitors, never a promise. The `/ 03` total is hardcoded in the markup.
-- Business types in the need builder are `businessTypes` in `app/need-builder.tsx`. Do not add prices, timelines or guarantees to its summary.
+- Business types in the need builder are `businessTypes` in `app/need-builder.tsx`. Do not add prices, timelines or guarantees to its summary. Its selected services live in `app/need-store.ts`; change them only through `toggleSelectedService`.
+- To change a service illustration, edit `app/service-scenes.ts` only. The SVG and PixiJS versions both draw from it and must stay identical at rest.
 
 ### Contact
 
-WhatsApp links are in the need builder and the `#contact` section. Build them with `buildWhatsappUrl` from `app/whatsapp.ts`, which holds the number. The same number is written out in `organizationJsonLd` in `app/page.tsx`; keep them in sync. Never change the phone number unless asked.
+WhatsApp links are in the need builder, the project dialog and the `#contact` section. Build them with `buildWhatsappUrl` from `app/whatsapp.ts`, which holds the number. The same number is written out in `organizationJsonLd` in `app/page.tsx`; keep them in sync. Never change the phone number unless asked.
 
 ## Coding conventions
 
@@ -127,10 +139,11 @@ WhatsApp links are in the need builder and the `#contact` section. Build them wi
 
 Neo-brutalist, mostly black and white, light mode only:
 
-- **Borders:** `border-2 border-black`, square corners. Circles are decorative only. Rounded pills are allowed in two places: the background pills and the need builder's toggle chips.
+- **Borders:** `border-2 border-black`, square corners. Circles are decorative only. Rounded pills are allowed for the background pills, the project filter and the need builder's toggle chips.
 - **Shadows:** hard offset, no blur: `shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`. On hover, lift with `-translate-y-1` and use the 6px version.
 - **Colors:** black, white, zinc grays for secondary text, `#f2f2ef` for alternating sections, `#b8f28b` as the accent. The accent is reserved for WhatsApp buttons and text selection.
-- **Background pills:** the only multicolor layer (coral, yellow, blue, pink, lilac; never the accent green). Use them only in the hero and `#contact`, behind the content, `pointer-events-none` and `aria-hidden`. Position them in the empty bands around the text, never under it, and check both the `compact` (below 1024px) and `wide` layouts after changing hero content.
+- **Illustration colors:** coral, yellow, blue, pink and lilac (`pillColors`), never the accent green, and only in the background pills and the `#services` stage. Both use black outlines and a solid black 3D side.
+- **Background pills:** use them only in the hero and `#contact`, behind the content, `pointer-events-none` and `aria-hidden`. Position them in the empty bands around the text, never under it. The canvas also pushes pills out of every `[data-pill-safe-zone]` element in the hero; keep that attribute around the text. Check both the `compact` (below 1024px) and `wide` layouts after changing hero content.
 - **Press feedback:** buttons drop onto their shadow with `active:translate-x-1 active:translate-y-1 active:shadow-none`.
 - **Type:** Geist Sans, `font-black` headings; Geist Mono for small uppercase labels. Use `SectionLabel` above section headings.
 - **Layout:** `mx-auto max-w-6xl px-5 sm:px-8 lg:px-10`, with `py-20 sm:py-28` for most sections. Build mobile first.
@@ -147,8 +160,9 @@ Apply these to new or changed work:
 - One `h1` per page and no skipped heading levels.
 - Give images descriptive Indonesian `alt` text and an accurate `sizes` value. In Next.js 16 `priority` is deprecated; see the bundled image docs for `preload`, `loading` and `fetchPriority`.
 - Mark decorative icons `aria-hidden="true"`. Keep interactive elements usable by keyboard.
-- Respect `prefers-reduced-motion` in new animations. `globals.css` turns off CSS animations and transitions globally; JavaScript motion must check it separately. With reduced motion, the hero keeps the CSS pills and PixiJS is not loaded.
-- Keep `pixi.js` out of the initial bundle: import it only from `app/pills-canvas.tsx`.
+- Respect `prefers-reduced-motion` in new animations. `globals.css` turns off CSS animations and transitions globally; JavaScript motion must check it separately. With reduced motion, the static fallbacks stay and PixiJS is not loaded.
+- Keep `pixi.js` out of the initial bundle: load canvases with `next/dynamic` and `ssr: false`, behind `useCanvasGate`. Without WebGL, PixiJS is not downloaded.
+- Every canvas must use `usePixiStage`, which caps the resolution at 2, stops rendering when off-screen or in a hidden tab, and cleans up. Canvases stay `pointer-events-none` and `aria-hidden`, and need a static fallback.
 - Keep `/` statically prerendered (`○` in the build output), and justify any new client-side dependency.
 
 ### Known gaps (as of 2026-12-29)

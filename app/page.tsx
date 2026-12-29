@@ -5,6 +5,7 @@ import PillsBackground from "./pills-background";
 import { contactPills } from "./pills-layout";
 import ProjectCarousel, { type Project } from "./project-carousel";
 import { services } from "./services";
+import ServicesShowcase from "./services-showcase";
 import { siteDescription, siteName, siteUrl } from "./site";
 import SmoothScrollLink from "./smooth-scroll-link";
 import StaticPills from "./static-pills";
@@ -124,7 +125,7 @@ export default function Home() {
       <div className="relative isolate">
       <PillsBackground />
       <section className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 pb-20 pt-16 sm:px-8 sm:pb-28 sm:pt-24 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:px-10 lg:pt-28">
-        <div className="relative z-10">
+        <div className="relative z-10" data-pill-safe-zone="">
           <SectionLabel>kontrakan production</SectionLabel>
           <h1 className="max-w-2xl text-5xl font-black leading-[0.98] sm:text-6xl lg:text-7xl">
             Karya digital,<br />dengan <span className="underline decoration-4 underline-offset-8">amanah.</span>
@@ -205,18 +206,7 @@ export default function Home() {
             <SectionLabel>Keahlian tim kami</SectionLabel>
             <h2 className="text-4xl font-black leading-tight sm:text-5xl">Tim kecil.<br />Banyak cara membantu.</h2>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {services.map(({ title, description, icon: Icon }, index) => (
-              <article key={title} className="group min-h-56 border-2 border-black bg-white p-5 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] transition duration-200 hover:-translate-y-1 hover:shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]">
-                <div className="mb-9 flex items-center justify-between">
-                  <Icon className="h-7 w-7" aria-hidden="true" />
-                  <span className="font-mono text-xs font-bold text-zinc-500">0{index + 1}</span>
-                </div>
-                <h3 className="text-xl font-black">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-zinc-600">{description}</p>
-              </article>
-            ))}
-          </div>
+          <ServicesShowcase />
         </div>
       </section>
 
@@ -265,11 +255,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section aria-labelledby="need-builder-title" className="border-b-2 border-black">
+      <section id="need-builder" aria-labelledby="need-builder-title" className="border-b-2 border-black">
         <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8 sm:py-28 lg:px-10">
           <div className="mb-10 max-w-2xl sm:mb-12">
             <SectionLabel>Mulai dari kebutuhan</SectionLabel>
-            <h2 id="need-builder-title" className="text-4xl font-black leading-tight sm:text-5xl">Pilih kebutuhan Anda<span className="text-zinc-400">.</span></h2>
+            <h2 id="need-builder-title" tabIndex={-1} className="text-4xl outline-none font-black leading-tight sm:text-5xl">Pilih kebutuhan Anda<span className="text-zinc-400">.</span></h2>
             <p className="mt-5 max-w-lg text-base leading-7 text-zinc-600">Belum yakin harus mulai dari mana? Tidak apa-apa. Pilih yang paling mendekati, lalu kita bicarakan bersama.</p>
           </div>
           <NeedBuilder />

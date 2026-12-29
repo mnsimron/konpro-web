@@ -20,17 +20,55 @@ export type Pill = {
   thickness: number;
   /** Rotation in degrees. */
   angle: number;
-  /** 0 = far away (faint, slow), 1 = close (solid, reacts more). */
+  /** 0 = far away (pale, thin, slow), 1 = close (saturated, thick, reacts more). */
   depth: number;
   color: keyof typeof pillColors;
 };
 
 export type PillLayout = { compact: Pill[]; wide: Pill[] };
 
-/** Container width from which the `wide` layout is used. Matches Tailwind's `lg`. */
+/** Viewport width from which the `wide` layout is used. Matches Tailwind's `lg`. */
 export const wideLayoutMinWidth = 1024;
 
-export const pillOpacity = (depth: number) => 0.45 + depth * 0.55;
+export const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
+
+function mixWithWhite(hex: string, amount: number) {
+  const channels = [1, 3, 5].map((start) => {
+    const value = parseInt(hex.slice(start, start + 2), 16);
+    return Math.round(value + (255 - value) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  });
+  return `#${channels.join("")}`;
+}
+
+// Distance is shown with paler colors, not opacity, because the black side would show through.
+const finishes = [
+  { minDepth: 0.7, extrusion: 9, paleness: 0 },
+  { minDepth: 0.4, extrusion: 6, paleness: 0.2 },
+  { minDepth: 0, extrusion: 4, paleness: 0.42 },
+];
+
+/** Color and thickness (in pixels) of a pill at its depth. */
+export function getPillFinish(pill: Pill): { color: PillColor; extrusion: number } {
+  const { extrusion, paleness } = finishes.find(({ minDepth }) => pill.depth >= minDepth) ?? finishes[2];
+  const { light, base, shade } = pillColors[pill.color];
+  return {
+    extrusion,
+    color: {
+      light: mixWithWhite(light, paleness),
+      base: mixWithWhite(base, paleness),
+      shade: mixWithWhite(shade, paleness),
+    },
+  };
+}
+
+/** Converts a screen-space offset into the local space of something rotated by `angle` radians. */
+export function getExtrusionOffset(angle: number, offset: { x: number; y: number }) {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return { x: offset.x * cos + offset.y * sin, y: offset.y * cos - offset.x * sin };
+}
 
 // Pills sit in the empty bands around the hero text, never on top of it.
 export const heroPills: PillLayout = {

@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Application, Container, FillGradient, Graphics, isWebGLSupported } from "pixi.js";
-import "pixi.js/app";
-import "pixi.js/graphics";
+import { useCallback, useRef } from "react";
+import { Container, FillGradient, Graphics, type Application } from "pixi.js";
 import {
-  pillColors,
-  pillOpacity,
+  getExtrusionOffset,
+  getPillFinish,
+  toRadians,
   wideLayoutMinWidth,
   type Pill,
+  type PillColor,
   type PillLayout,
 } from "./pills-layout";
+import { usePixiStage, type Point, type StageController, type StageInput } from "./use-pixi-stage";
 
 type PillsCanvasProps = {
   layout: PillLayout;
@@ -18,31 +19,45 @@ type PillsCanvasProps = {
   onFail: () => void;
 };
 
-type Point = { x: number; y: number };
-
-type PillSprite = {
+type PillBody = {
   pill: Pill;
   view: Container;
+  sides: Graphics[];
   highlight: Graphics;
   phase: number;
-  /** Current offset caused by the pointer, eased towards its target. */
-  push: Point;
+  extrusion: number;
+  /** Resting place. */
+  home: Point;
+  position: Point;
+  velocity: Point;
+  /** Rotation away from the resting angle, in radians. */
+  turn: number;
+  spin: number;
 };
 
-const maxFps = 60;
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+const maxStep = 1 / 120;
 const floatDistance = 6;
-const parallaxDistance = 10;
-const repelRadius = 170;
-const repelDistance = 22;
+const parallaxDistance = 12;
 
-// One gradient per color, shared by every mount. PixiJS keeps references to them internally,
+const spring = { stiffness: 34, damping: 5.5 };
+const turnSpring = { stiffness: 40, damping: 6 };
+const pointerPush = { radius: 170, force: 1500 };
+const shockwave = { radius: 460, speed: 620, spin: 5 };
+const pillGap = 6;
+/** Clear space between the text and the outline of a pill. */
+const textMargin = 5;
+/** Circles along the axis of a capsule, used for collisions. */
+const axisSamples = [-1, -0.5, 0, 0.5, 1];
+
+// One gradient per finish, shared by every mount. PixiJS keeps references to them internally,
 // so destroying them on unmount triggers warnings; their GPU copies go away with the renderer.
-const gradients = new Map<Pill["color"], FillGradient>();
+const gradients = new Map<string, FillGradient>();
 
-function getGradient(color: Pill["color"]) {
-  let gradient = gradients.get(color);
+function getGradient({ light, base, shade }: PillColor) {
+  let gradient = gradients.get(base);
   if (!gradient) {
-    const { light, base, shade } = pillColors[color];
     gradient = new FillGradient({
       type: "linear",
       start: { x: 0, y: 0 },
@@ -54,215 +69,279 @@ function getGradient(color: Pill["color"]) {
         { offset: 1, color: shade },
       ],
     });
-    gradients.set(color, gradient);
+    gradients.set(base, gradient);
   }
   return gradient;
 }
 
-function createSprite(pill: Pill, index: number): PillSprite {
+const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
+
+function createBody(pill: Pill, index: number): PillBody {
   const { length, thickness } = pill;
+  const { color, extrusion } = getPillFinish(pill);
   const view = new Container();
 
-  const body = new Graphics()
+  const side = new Graphics()
     .roundRect(-length / 2, -thickness / 2, length, thickness, thickness / 2)
-    .fill(getGradient(pill.color))
-    .stroke({ width: 2, color: 0x000000, alignment: 1 });
+    .fill(0x000000);
+  // Two copies, half a depth apart, read as one solid side.
+  const sides = [side, new Graphics(side.context)];
+
+  const face = new Graphics()
+    .roundRect(-length / 2, -thickness / 2, length, thickness, thickness / 2)
+    .fill(getGradient(color))
+    .stroke({ width: 2, color: 0x000000, alignment: 1 })
+    .roundRect(-length / 2 + 4, -thickness / 2 + 4, length - 8, thickness - 8, thickness / 2 - 4)
+    .stroke({ width: 1.5, color: 0xffffff, alpha: 0.45 });
   const highlight = new Graphics()
-    .roundRect(-length * 0.34, -thickness * 0.34, length * 0.68, thickness * 0.16, thickness * 0.08)
-    .fill({ color: 0xffffff, alpha: 0.8 });
+    .roundRect(-length * 0.34, -thickness * 0.32, length * 0.68, thickness * 0.16, thickness * 0.08)
+    .fill({ color: 0xffffff, alpha: 0.85 });
 
-  view.addChild(body, highlight);
-  view.alpha = pillOpacity(pill.depth);
+  view.addChild(...sides, face, highlight);
 
-  return { pill, view, highlight, phase: index * 1.7, push: { x: 0, y: 0 } };
+  return {
+    pill,
+    view,
+    sides,
+    highlight,
+    phase: index * 1.7,
+    extrusion,
+    home: { x: 0, y: 0 },
+    position: { x: 0, y: 0 },
+    velocity: { x: 0, y: 0 },
+    turn: 0,
+    spin: 0,
+  };
 }
 
-/** Starts the scene and returns its cleanup function. */
-async function startScene(
-  host: HTMLDivElement,
-  layout: PillLayout,
-  isCancelled: () => boolean,
-  onContextLost: () => void,
-) {
-  if (!isWebGLSupported()) throw new Error("WebGL is not available");
+function getAxis({ pill, turn }: PillBody): Point {
+  const angle = toRadians(pill.angle) + turn;
+  const reach = (pill.length - pill.thickness) / 2;
+  return { x: Math.cos(angle) * reach, y: Math.sin(angle) * reach };
+}
 
-  const app = new Application();
-  await app.init({
-    preference: "webgl",
-    width: Math.max(host.clientWidth, 1),
-    height: Math.max(host.clientHeight, 1),
-    backgroundAlpha: 0,
-    antialias: true,
-    autoDensity: true,
-    resolution: Math.min(window.devicePixelRatio || 1, host.clientWidth < wideLayoutMinWidth ? 1.5 : 2),
-    autoStart: false,
-    sharedTicker: false,
-    // Skips the event and accessibility systems, which a decorative canvas does not need.
-    skipExtensionImports: true,
-  });
+/** Pushes two overlapping pills apart and lets them bounce softly. */
+function collide(a: PillBody, b: PillBody) {
+  const reach = (a.pill.length + b.pill.length) / 2 + pillGap;
+  if (Math.abs(a.position.x - b.position.x) > reach || Math.abs(a.position.y - b.position.y) > reach) return;
 
-  const canvas = app.canvas;
+  const axisA = getAxis(a);
+  const axisB = getAxis(b);
+  let closest = Number.POSITIVE_INFINITY;
+  let normal: Point = { x: 1, y: 0 };
 
-  function destroyApp() {
-    canvas.removeEventListener("webglcontextlost", onContextLost);
-    app.destroy({ removeView: true }, { children: true });
-  }
-
-  if (isCancelled()) {
-    destroyApp();
-    return () => {};
-  }
-
-  canvas.addEventListener("webglcontextlost", onContextLost);
-  app.ticker.maxFPS = maxFps;
-
-  let sprites: PillSprite[] = [];
-  let activePills: Pill[] | null = null;
-  let pointer: Point | null = null;
-  let elapsed = 0;
-  let isOnScreen = true;
-
-  function buildSprites() {
-    const pills = app.screen.width < wideLayoutMinWidth ? layout.compact : layout.wide;
-    if (pills === activePills) return;
-
-    activePills = pills;
-    app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
-    sprites = pills
-      .map(createSprite)
-      .sort((a, b) => a.pill.depth - b.pill.depth);
-    if (sprites.length > 0) app.stage.addChild(...sprites.map(({ view }) => view));
-  }
-
-  function update(deltaMs: number) {
-    const { width, height } = app.screen;
-    const easing = 1 - Math.exp(-deltaMs / 180);
-    elapsed += deltaMs / 1000;
-
-    for (const { pill, view, highlight, phase, push } of sprites) {
-      const homeX = (pill.x / 100) * width;
-      const homeY = (pill.y / 100) * height;
-      const target: Point = { x: 0, y: 0 };
-
-      if (pointer) {
-        // Closer layers shift more, which reads as depth.
-        target.x = (0.5 - pointer.x / width) * parallaxDistance * pill.depth;
-        target.y = (0.5 - pointer.y / height) * parallaxDistance * pill.depth;
-
-        const dx = homeX - pointer.x;
-        const dy = homeY - pointer.y;
-        const distance = Math.hypot(dx, dy) || 1;
-        if (distance < repelRadius) {
-          const strength = (1 - distance / repelRadius) * repelDistance * (0.4 + pill.depth * 0.6);
-          target.x += (dx / distance) * strength;
-          target.y += (dy / distance) * strength;
-        }
+  for (const s of axisSamples) {
+    for (const t of axisSamples) {
+      const dx = b.position.x + axisB.x * t - (a.position.x + axisA.x * s);
+      const dy = b.position.y + axisB.y * t - (a.position.y + axisA.y * s);
+      const distance = Math.hypot(dx, dy);
+      if (distance < closest) {
+        closest = distance;
+        if (distance > 0) normal = { x: dx / distance, y: dy / distance };
       }
-
-      push.x += (target.x - push.x) * easing;
-      push.y += (target.y - push.y) * easing;
-
-      // The float starts at zero so the first frame lines up with the CSS pills.
-      const sway = Math.sin(elapsed * 0.7 + phase) - Math.sin(phase);
-      const float = (0.4 + pill.depth * 0.6) * floatDistance;
-      const tilt = push.x / repelDistance;
-
-      view.position.set(homeX + push.x + sway * float * 0.4, homeY + push.y + sway * float);
-      view.rotation = (pill.angle * Math.PI) / 180 + sway * 0.03 + tilt * 0.12;
-      view.scale.set(1 - Math.abs(tilt) * 0.05, 1 + (push.y / repelDistance) * 0.05);
-      highlight.position.set(-tilt * pill.length * 0.05, (push.y / repelDistance) * pill.thickness * 0.08);
     }
   }
 
-  function syncPlayback() {
-    if (isOnScreen && !document.hidden) app.start();
-    else app.stop();
-  }
+  const overlap = (a.pill.thickness + b.pill.thickness) / 2 + pillGap - closest;
+  if (overlap <= 0) return;
 
-  function handlePointerMove(event: PointerEvent) {
-    if (!isOnScreen) return;
+  const massA = a.pill.length * a.pill.thickness;
+  const massB = b.pill.length * b.pill.thickness;
+  const shareA = massB / (massA + massB);
+  const shareB = 1 - shareA;
+  // Correcting only part of the overlap per step keeps the contact soft.
+  const correction = overlap * 0.3;
+  a.position.x -= normal.x * correction * shareA;
+  a.position.y -= normal.y * correction * shareA;
+  b.position.x += normal.x * correction * shareB;
+  b.position.y += normal.y * correction * shareB;
+
+  const approach =
+    (b.velocity.x - a.velocity.x) * normal.x + (b.velocity.y - a.velocity.y) * normal.y;
+  if (approach >= 0) return;
+  const impulse = -approach * 1.4;
+  a.velocity.x -= normal.x * impulse * shareA;
+  a.velocity.y -= normal.y * impulse * shareA;
+  b.velocity.x += normal.x * impulse * shareB;
+  b.velocity.y += normal.y * impulse * shareB;
+}
+
+/** Hard limit: whatever the forces do, a pill never ends a step on top of the text. */
+function keepOutOf(zone: Rect, body: PillBody) {
+  const { pill, position, velocity, extrusion } = body;
+  const clearance = pill.thickness / 2 + textMargin;
+  // The black side extends down and to the right, so the text needs more room there.
+  const left = zone.left - clearance - extrusion;
+  const top = zone.top - clearance - extrusion;
+  const right = zone.right + clearance;
+  const bottom = zone.bottom + clearance;
+  const axis = getAxis(body);
+  const reachX = Math.abs(axis.x);
+  const reachY = Math.abs(axis.y);
+
+  const exits = [
+    { depth: position.x + reachX - left, x: -1, y: 0 },
+    { depth: right - (position.x - reachX), x: 1, y: 0 },
+    { depth: position.y + reachY - top, x: 0, y: -1 },
+    { depth: bottom - (position.y - reachY), x: 0, y: 1 },
+  ];
+  const exit = exits.reduce((best, candidate) => (candidate.depth < best.depth ? candidate : best));
+  if (exit.depth <= 0) return;
+
+  position.x += exit.x * exit.depth;
+  position.y += exit.y * exit.depth;
+  const inward = velocity.x * exit.x + velocity.y * exit.y;
+  if (inward < 0) {
+    velocity.x -= exit.x * inward * 1.35;
+    velocity.y -= exit.y * inward * 1.35;
+  }
+}
+
+function createPillScene(app: Application, host: HTMLElement, layout: PillLayout): StageController {
+  let bodies: PillBody[] = [];
+  let activePills: Pill[] | null = null;
+  let safeZones: Rect[] = [];
+  let width = 1;
+  let height = 1;
+  let elapsed = 0;
+
+  function measureSafeZones() {
     const bounds = host.getBoundingClientRect();
-    pointer = { x: event.clientX - bounds.left, y: event.clientY - bounds.top };
+    const elements = host.parentElement?.querySelectorAll("[data-pill-safe-zone]") ?? [];
+    safeZones = Array.from(elements, (element) => {
+      const rect = element.getBoundingClientRect();
+      return {
+        left: rect.left - bounds.left,
+        top: rect.top - bounds.top,
+        right: rect.right - bounds.left,
+        bottom: rect.bottom - bounds.top,
+      };
+    });
   }
 
-  function handlePointerEnd(event: PointerEvent) {
-    // A mouse keeps hovering after a click; a finger does not.
-    if (event.pointerType !== "mouse") pointer = null;
+  function step(delta: number, { pointer, scrollVelocity }: StageInput) {
+    const scrollPush = clamp(scrollVelocity / 1500, 1);
+
+    for (const body of bodies) {
+      const { pill, home, position, velocity, phase } = body;
+      // Closer layers move more, which reads as depth. The float starts at zero so that
+      // the first frame lines up with the CSS pills.
+      const reach = 0.4 + pill.depth * 0.6;
+      const sway = Math.sin(elapsed * 0.7 + phase) - Math.sin(phase);
+      const target = {
+        x: home.x + sway * floatDistance * reach * 0.4,
+        y: home.y + sway * floatDistance * reach - scrollPush * 26 * pill.depth,
+      };
+      let forceX = 0;
+      let forceY = 0;
+
+      if (pointer) {
+        target.x += (0.5 - pointer.x / width) * parallaxDistance * pill.depth;
+        target.y += (0.5 - pointer.y / height) * parallaxDistance * pill.depth;
+
+        const dx = position.x - pointer.x;
+        const dy = position.y - pointer.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance < pointerPush.radius) {
+          const force = (1 - distance / pointerPush.radius) * pointerPush.force * reach;
+          forceX = (dx / distance) * force;
+          forceY = (dy / distance) * force;
+        }
+      }
+
+      velocity.x += ((target.x - position.x) * spring.stiffness - velocity.x * spring.damping + forceX) * delta;
+      velocity.y += ((target.y - position.y) * spring.stiffness - velocity.y * spring.damping + forceY) * delta;
+      position.x += velocity.x * delta;
+      position.y += velocity.y * delta;
+
+      const targetTurn = sway * 0.03 + clamp(velocity.x / 900, 0.3) + scrollPush * 0.22 * pill.depth;
+      body.spin += ((targetTurn - body.turn) * turnSpring.stiffness - body.spin * turnSpring.damping) * delta;
+      body.turn += body.spin * delta;
+    }
+
+    for (let i = 0; i < bodies.length; i++) {
+      for (let j = i + 1; j < bodies.length; j++) collide(bodies[i], bodies[j]);
+    }
+    for (const body of bodies) {
+      for (const zone of safeZones) keepOutOf(zone, body);
+    }
   }
 
-  function handlePointerLeave() {
-    pointer = null;
+  function draw() {
+    for (const { pill, view, sides, highlight, extrusion, position, velocity, turn } of bodies) {
+      const angle = toRadians(pill.angle) + turn;
+      view.position.set(position.x, position.y);
+      view.rotation = angle;
+
+      // The side trails behind the movement, within the room that `keepOutOf` reserves for it.
+      const side = getExtrusionOffset(angle, {
+        x: extrusion * (0.8 - clamp(velocity.x / 500, 0.2)),
+        y: extrusion * (0.8 - clamp(velocity.y / 500, 0.2)),
+      });
+      sides[0].position.set(side.x, side.y);
+      sides[1].position.set(side.x / 2, side.y / 2);
+      highlight.position.set(clamp(-velocity.x / 60, pill.length * 0.08), 0);
+    }
   }
 
-  const resizeObserver = new ResizeObserver(() => {
-    if (host.clientWidth === 0 || host.clientHeight === 0) return;
-    app.renderer.resize(host.clientWidth, host.clientHeight);
-    buildSprites();
-    update(0);
-    app.render();
-  });
-  const visibilityObserver = new IntersectionObserver(([entry]) => {
-    isOnScreen = entry.isIntersecting;
-    syncPlayback();
-  });
+  return {
+    layout(nextWidth, nextHeight) {
+      width = nextWidth;
+      height = nextHeight;
 
-  buildSprites();
-  update(0);
-  app.render();
-  app.ticker.add((ticker) => update(ticker.deltaMS));
-  host.appendChild(canvas);
+      const pills = window.innerWidth < wideLayoutMinWidth ? layout.compact : layout.wide;
+      const isNewSet = pills !== activePills;
+      if (isNewSet) {
+        activePills = pills;
+        app.stage.removeChildren().forEach((child) => child.destroy({ children: true }));
+        bodies = pills.map(createBody).sort((a, b) => a.pill.depth - b.pill.depth);
+        if (bodies.length > 0) app.stage.addChild(...bodies.map(({ view }) => view));
+      }
 
-  resizeObserver.observe(host);
-  visibilityObserver.observe(host);
-  document.addEventListener("visibilitychange", syncPlayback);
-  document.documentElement.addEventListener("pointerleave", handlePointerLeave);
-  window.addEventListener("pointermove", handlePointerMove, { passive: true });
-  window.addEventListener("pointerdown", handlePointerMove, { passive: true });
-  window.addEventListener("pointerup", handlePointerEnd, { passive: true });
-  window.addEventListener("pointercancel", handlePointerEnd, { passive: true });
+      measureSafeZones();
+      for (const body of bodies) {
+        const home = { x: (body.pill.x / 100) * width, y: (body.pill.y / 100) * height };
+        if (isNewSet) body.position = { ...home };
+        else {
+          body.position.x += home.x - body.home.x;
+          body.position.y += home.y - body.home.y;
+        }
+        body.home = home;
+        for (const zone of safeZones) keepOutOf(zone, body);
+      }
+    },
 
-  return () => {
-    resizeObserver.disconnect();
-    visibilityObserver.disconnect();
-    document.removeEventListener("visibilitychange", syncPlayback);
-    document.documentElement.removeEventListener("pointerleave", handlePointerLeave);
-    window.removeEventListener("pointermove", handlePointerMove);
-    window.removeEventListener("pointerdown", handlePointerMove);
-    window.removeEventListener("pointerup", handlePointerEnd);
-    window.removeEventListener("pointercancel", handlePointerEnd);
-    destroyApp();
+    update(deltaSeconds, input) {
+      const steps = Math.ceil(deltaSeconds / maxStep);
+      for (let i = 0; i < steps; i++) {
+        elapsed += deltaSeconds / steps;
+        step(deltaSeconds / steps, input);
+      }
+      draw();
+    },
+
+    tap(point) {
+      for (const body of bodies) {
+        const dx = body.position.x - point.x;
+        const dy = body.position.y - point.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        if (distance > shockwave.radius) continue;
+        const strength = (1 - distance / shockwave.radius) * (0.5 + body.pill.depth * 0.5);
+        body.velocity.x += (dx / distance) * strength * shockwave.speed;
+        body.velocity.y += (dy / distance) * strength * shockwave.speed;
+        body.spin += Math.sign(dx || 1) * strength * shockwave.spin;
+      }
+    },
   };
 }
 
 export default function PillsCanvas({ layout, onReady, onFail }: PillsCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-
-    let cancelled = false;
-    let stopScene: (() => void) | null = null;
-
-    startScene(host, layout, () => cancelled, onFail).then(
-      (stop) => {
-        if (cancelled) {
-          stop();
-          return;
-        }
-        stopScene = stop;
-        onReady();
-      },
-      () => {
-        if (!cancelled) onFail();
-      },
-    );
-
-    return () => {
-      cancelled = true;
-      stopScene?.();
-    };
-  }, [layout, onReady, onFail]);
+  const setup = useCallback(
+    (app: Application, host: HTMLElement) => createPillScene(app, host, layout),
+    [layout],
+  );
+  usePixiStage(hostRef, { setup, onReady, onFail });
 
   return (
     <div

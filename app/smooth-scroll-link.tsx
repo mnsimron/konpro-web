@@ -1,6 +1,7 @@
 "use client";
 
 import type { MouseEvent, ReactNode } from "react";
+import { prefersReducedMotion, smoothScrollTo } from "./smooth-scroll";
 
 type SmoothScrollLinkProps = {
   href: `#${string}`;
@@ -33,25 +34,11 @@ export default function SmoothScrollLink({
 
     onNavigate?.();
     // Let the browser jump straight to the section.
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (prefersReducedMotion()) return;
 
     event.preventDefault();
     window.history.pushState(null, "", href);
-
-    const startY = window.scrollY;
-    const targetY = href === "#" ? 0 : startY + target.getBoundingClientRect().top;
-    const distance = targetY - startY;
-    const startTime = performance.now();
-
-    function scrollFrame(now: number) {
-      const progress = Math.min((now - startTime) / duration, 1);
-      const easedProgress = 0.5 - Math.cos(Math.PI * progress) / 2;
-      window.scrollTo({ top: startY + distance * easedProgress, behavior: "instant" });
-
-      if (progress < 1) requestAnimationFrame(scrollFrame);
-    }
-
-    requestAnimationFrame(scrollFrame);
+    smoothScrollTo(target, duration);
   }
 
   return (

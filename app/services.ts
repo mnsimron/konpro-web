@@ -1,5 +1,6 @@
 import { LuAsterisk, LuCode, LuPencilRuler, LuWorkflow } from "react-icons/lu";
 import type { IconType } from "react-icons";
+import type { ServiceSceneId } from "./service-scenes";
 
 export type Service = {
   title: string;
@@ -7,6 +8,8 @@ export type Service = {
   stripLabel: string;
   studioLabel: string;
   icon: IconType;
+  /** Illustration in the #services stage. */
+  scene: ServiceSceneId;
 };
 
 // Single source for service names: hero strip, #services, #studio, the need builder and the JSON-LD.
@@ -17,6 +20,7 @@ export const services: Service[] = [
     stripLabel: "Website & SEO",
     studioLabel: "Pengembangan website dan analisis SEO",
     icon: LuCode,
+    scene: "website",
   },
   {
     title: "Desain grafis & identitas merek",
@@ -24,6 +28,7 @@ export const services: Service[] = [
     stripLabel: "Logo & identitas merek",
     studioLabel: "Desain grafis, logo, dan identitas merek",
     icon: LuAsterisk,
+    scene: "design",
   },
   {
     title: "Konten media sosial",
@@ -31,6 +36,7 @@ export const services: Service[] = [
     stripLabel: "Konten media sosial",
     studioLabel: "Konten media sosial untuk beragam kebutuhan",
     icon: LuPencilRuler,
+    scene: "content",
   },
   {
     title: "Foto, video & drone",
@@ -38,5 +44,6 @@ export const services: Service[] = [
     stripLabel: "Foto, video & drone",
     studioLabel: "Produksi foto/video, editing, dan drone",
     icon: LuWorkflow,
+    scene: "photo",
   },
 ];
