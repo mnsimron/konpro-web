@@ -1,5 +1,6 @@
 import Image from "next/image";
 import ProjectCarousel, { type Project } from "./project-carousel";
+import { siteDescription, siteName, siteUrl } from "./site";
 import SmoothScrollLink from "./smooth-scroll-link";
 import {
   LuArrowDown,
@@ -73,6 +74,26 @@ const process = [
   ["03", "Tuntaskan dengan amanah", "Kami menjaga komunikasi dan pengerjaan, dengan harapan hasilnya memberi manfaat dan keberkahan."],
 ];
 
+const organizationJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "@id": `${siteUrl}/#organization`,
+  name: siteName,
+  url: siteUrl,
+  logo: `${siteUrl}/icon-long.jpg`,
+  description: siteDescription,
+  contactPoint: {
+    "@type": "ContactPoint",
+    contactType: "customer service",
+    telephone: "+6281290158831",
+    url: "https://wa.me/6281290158831",
+  },
+  makesOffer: services.map(({ title, description }) => ({
+    "@type": "Offer",
+    itemOffered: { "@type": "Service", name: title, description },
+  })),
+};
+
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <p className="mb-4 flex items-center gap-2 font-mono text-xs font-bold uppercase tracking-[0.08em]">
@@ -85,6 +106,12 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 export default function Home() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(organizationJsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <header className="fixed inset-x-0 top-0 z-50 w-full border-b-2 border-black bg-white">
         <div className="mx-auto flex h-20 w-full max-w-6xl items-center justify-between px-5 sm:px-8 lg:px-10">
           <a href="#" aria-label="Beranda Kontrakan Production" className="inline-flex shrink-0 items-center">

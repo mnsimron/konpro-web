@@ -1,3 +1,169 @@
+# AGENTS.md: Kontrakan Production website
+
+Guide for AI agents working in this repo. Facts were verified against the code on 2026-12-29. If the code and this file disagree, trust the code and update this file.
+
+## Project overview
+
+- **Site:** company profile of Kontrakan Production ("konpro"), a three-person Indonesian digital studio working since around 2020. Live at `https://www.konpro.web.id` (the apex domain redirects to `www`), hosted on Vercel.
+- **Business goals:**
+  1. Present the services: website & SEO, graphic design & brand identity, social media content, photo/video/drone.
+  2. Showcase the team's client work.
+  3. Turn visitors into WhatsApp conversations, the only contact channel on the site.
+- **Audience:** Indonesian small businesses (UMKM), Hajj/Umrah travel agencies, and Islamic boarding schools (pondok pesantren).
+- **Voice:** visible copy is in Indonesian: warm, humble, "kami"/"Anda", built around *amanah* (trustworthiness) and *keberkahan* (blessing). Avoid hard-sell claims.
+
+## Tech stack
+
+Installed versions:
+
+| Package | Version | Role |
+|---|---|---|
+| `next` | 16.5.3 (pinned) | App Router, Turbopack |
+| `react`, `react-dom` | 19.3.0 (pinned) | UI |
+| `typescript` | 5.9.3 | `strict: true` |
+| `tailwindcss`, `@tailwindcss/turbopack` | 4.3.3 | Styling, loaded through `turbopack.rules` in `next.config.ts` |
+| `react-icons` | 5.7.0 | Icons, Lucide set only (`react-icons/lu`) |
+| `eslint`, `eslint-config-next` | 9.39.5, 16.5.3 | Core Web Vitals + TypeScript rules |
+| `flowbite`, `flowbite-react` | 4.0.2, 0.12.17 | **Installed but not imported anywhere** |
+
+- `next.config.ts` enables `cacheComponents`, `partialPrefetching` and `experimental.agentFeedback`.
+- There is no CMS, database, API route, environment variable, analytics, test suite or CI config.
+
+## Commands
+
+Use npm (`package-lock.json` is the lockfile).
+
+| Task | Command |
+|---|---|
+| Dev server | `npm run dev` |
+| Production build | `npm run build` |
+| Serve the build | `npm run start` |
+| Lint | `npm run lint` |
+| Type check (no script defined) | `npx tsc --noEmit` |
+| Tests | None configured |
+
+- If `node` is not found, add the local Node.js install to `PATH` first.
+
+## Directory structure
+
+```text
+app/
+  layout.tsx              Root layout: Geist fonts, site metadata, <html>/<body>
+  page.tsx                The only page: all sections plus the services, projects and process data
+  project-carousel.tsx    Client component: looping drag carousel; exports the Project type
+  smooth-scroll-link.tsx  Client component: animated in-page anchor link
+  site.ts                 Site URL, name, title and description shared by metadata, robots, sitemap and JSON-LD
+  opengraph-image.tsx     Generates the 1200x630 share image at build time
+  robots.ts, sitemap.ts   Generate /robots.txt and /sitemap.xml
+  globals.css             Tailwind import, theme tokens, keyframes, carousel helpers
+assets/fonts/             Geist fonts (OFL) used only by opengraph-image.tsx
+public/                   Images, served from /
+next.config.ts            Next.js and Turbopack config
+eslint.config.mjs         ESLint flat config
+tsconfig.json             Strict TypeScript; the @/* alias maps to the repo root
+```
+
+The only page is `/`. Page order: header, hero, services strip, `#work`, `#services`, `#studio`, process, `#contact`, footer. Navigation depends on those four IDs, so do not rename them without updating every link.
+
+Assets in use: `icon-long.jpg` (logo), `icon-tab-shape-rounded.png` (tab icon), and the three project screenshots. Other files in `public/` are currently unreferenced.
+
+## Content and data
+
+### Adding a portfolio item
+
+Projects are the `projects` array in `app/page.tsx`, typed by `Project` in `app/project-carousel.tsx`. All fields are required strings:
+
+| Field | Convention | Example |
+|---|---|---|
+| `number` | Two digits, sequential, **unique** (used in React keys and carousel tracking) | `"03"` |
+| `name` | Client or brand name | `"SAS Tur"` |
+| `type` | `Sector · Deliverable`, separated by a middle dot | `"Travel Umrah · Website"` |
+| `description` | One Indonesian sentence | |
+| `image` | Root-relative path to a file in `public/` | `"/project-sastur.png"` |
+| `imageAlt` | Indonesian, `Tampilan website <name>` | |
+| `website` | Full `https://` URL; opens in a new tab | `"https://sastur.id/"` |
+
+Steps:
+
+1. Capture the site at about 1900×950. Cards use a 2:1 frame with `object-contain`, so other ratios leave empty bands.
+2. Compress it before committing. Existing files are 0.8–3 MB PNGs; do not add more that size. Aim for under 300 KB.
+3. Save it as `public/project-<slug>.<ext>`, the most recent naming pattern.
+4. Append the entry to `projects` and confirm that the website URL loads.
+5. Check the carousel on mobile and desktop widths.
+
+The carousel renders the list three times to loop. Only the middle set is exposed to assistive technology and keyboard focus; keep that behavior.
+
+There are no case study detail pages, and the type has no fields for slug, results or team credits. Agree on the schema and route with the owner before adding them.
+
+### Services and process
+
+- `services` in `app/page.tsx`: `{ title, description, icon }`. Service names are also hardcoded in the strip below the hero and in the `#studio` checklist. **Update all three places together.** The `services` array also feeds the JSON-LD; check the share image text too.
+- `process` in `app/page.tsx`: `[number, title, description]` tuples. The `/ 03` total is hardcoded in the markup.
+
+### Contact
+
+The WhatsApp link, with its prefilled Indonesian message, is in the `#contact` section. The same number is in `organizationJsonLd` in `app/page.tsx`; keep them in sync. Never change the phone number unless asked.
+
+## Coding conventions
+
+- Server Components by default. Add `"use client"` only for state, effects or browser events, in the smallest possible component.
+- File names in kebab-case, components in PascalCase with a default export, props typed with `type`.
+- Double quotes, semicolons, 2-space indentation. No Prettier config exists, so match the surrounding code.
+- Components currently sit beside the page in `app/` and use relative imports.
+- Use `SmoothScrollLink` for in-page links, and `next/image` for images.
+- External links that open a new tab need `rel="noopener noreferrer"`.
+
+## Styling rules
+
+Neo-brutalist, mostly black and white, light mode only:
+
+- **Borders:** `border-2 border-black`, square corners. Circles are decorative only.
+- **Shadows:** hard offset, no blur: `shadow-[4px_4px_0px_0px_rgba(0,0,0,1)]`. On hover, lift with `-translate-y-1` and use the 6px version.
+- **Colors:** black, white, zinc grays for secondary text, `#f2f2ef` for alternating sections, `#b8f28b` as the accent. The accent is reserved for the WhatsApp button and text selection.
+- **Type:** Geist Sans, `font-black` headings; Geist Mono for small uppercase labels. Use `SectionLabel` above section headings.
+- **Layout:** `mx-auto max-w-6xl px-5 sm:px-8 lg:px-10`, with `py-20 sm:py-28` for most sections. Build mobile first.
+- Use Tailwind utilities. Put only keyframes, tokens and what utilities cannot express in `globals.css`. Tailwind v4 has no `tailwind.config` here; theme tokens go in `@theme`.
+
+## SEO, accessibility and performance standards
+
+Apply these to new or changed work:
+
+- Write page titles and descriptions in Indonesian, matching the content.
+- Define metadata through the Next.js Metadata API, never manual `<head>` tags. Reuse the values in `app/site.ts`.
+- The root layout sets the canonical URL to `/`. Every new page must set its own `alternates.canonical` and `openGraph`, and be added to `app/sitemap.ts`.
+- Put only facts verified in this repo in the JSON-LD (`organizationJsonLd` in `app/page.tsx`).
+- One `h1` per page and no skipped heading levels.
+- Give images descriptive Indonesian `alt` text and an accurate `sizes` value. In Next.js 16 `priority` is deprecated; see the bundled image docs for `preload`, `loading` and `fetchPriority`.
+- Mark decorative icons `aria-hidden="true"`. Keep interactive elements usable by keyboard.
+- Respect `prefers-reduced-motion` in new animations.
+- Keep `/` statically prerendered (`○` in the build output), and justify any new client-side dependency.
+
+### Known gaps (as of 2026-12-29)
+
+Do not copy these patterns, and do not fix them as a side effect of other work. Remove each entry once it is resolved.
+
+- `npm audit` still reports advisories in transitive dependencies: `deepmerge-ts` (through the unused `flowbite-react`) and lint tooling such as `cross-spawn`.
+- No `favicon.ico` (the tab icon is set through metadata).
+- No navigation menu below the `md` breakpoint.
+- Carousel has no previous/next or keyboard controls; animations ignore reduced-motion settings.
+- `flowbite` packages, starter SVGs and several icon files are unused.
+- `README.md` is still the create-next-app template.
+
+## Rules for AI agents
+
+1. Read the relevant guide in `node_modules/next/dist/docs/` before writing Next.js code (see the managed block below).
+2. Keep changes within the request. Report unrelated problems instead of fixing them.
+3. Never invent clients, results, statistics, testimonials or team details. Ask the owner.
+4. Ask before adding, removing or upgrading dependencies, changing `next.config.ts`, or adding a CMS, analytics or tracking.
+5. Never run `npm audit fix --force` without approval.
+6. Do not redesign the visual style or change the tone of the copy unless asked.
+7. Do not delete files in `public/` without approval, even if they look unused.
+8. Never commit secrets. `.env*` files are gitignored.
+9. Commit, push or deploy only when asked.
+10. Before finishing a code change, run `npm run lint`, `npx tsc --noEmit` and `npm run build`, and check visual changes at mobile and desktop widths. Report failures honestly.
+11. Keep project guidance outside the `BEGIN`/`END` blocks below. `next dev` rewrites their contents.
+12. Update this file when the structure, data types, commands or conventions change.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
